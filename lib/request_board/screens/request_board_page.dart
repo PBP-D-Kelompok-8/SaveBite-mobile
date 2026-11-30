@@ -219,6 +219,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: RequestFilterBar(
                     initialQuery: board.query,
+                    resetVersion: board.filterResetVersion,
                     selectedStatus: board.selectedStatus,
                     mineOnly: board.mineOnly,
                     isAuthenticated: board.isAuthenticated,

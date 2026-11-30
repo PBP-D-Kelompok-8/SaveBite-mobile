@@ -278,6 +278,22 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     }
   }
 
+  bool _isRequestDifferent(FoodRequest a, FoodRequest b) {
+    return a.title != b.title ||
+        a.foodItem != b.foodItem ||
+        a.quantity != b.quantity ||
+        a.unit != b.unit ||
+        a.description != b.description ||
+        a.location != b.location ||
+        a.status != b.status ||
+        a.effectiveStatus != b.effectiveStatus ||
+        a.expiresAt != b.expiresAt ||
+        a.offerCount != b.offerCount ||
+        a.hasOffered != b.hasOffered ||
+        a.selectedOfferId != b.selectedOfferId ||
+        a.updatedAt != b.updatedAt;
+  }
+
   Future<void> _refreshDetail() async {
     final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
@@ -293,8 +309,10 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       if (latest != null) {
+        final changed = _isRequestDifferent(_request, latest);
         setState(() {
           _request = latest;
+          if (changed) _hasChanges = true;
           _isLoadingDetail = false;
         });
       } else {

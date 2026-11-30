@@ -43,6 +43,7 @@ class RequestBoardProvider extends ChangeNotifier {
   String _selectedSort = 'newest';
 
   int _requestGeneration = 0;
+  int _filterResetVersion = 0;
   bool _disposed = false;
   late bool _lastKnownAuthenticated;
   late int? _lastKnownUserId;
@@ -75,6 +76,7 @@ class RequestBoardProvider extends ChangeNotifier {
   String? get selectedStatus => _selectedStatus;
   bool get mineOnly => _mineOnly;
   String get selectedSort => _selectedSort;
+  int get filterResetVersion => _filterResetVersion;
   bool get hasActiveFilter =>
       _query.trim().isNotEmpty || _selectedStatus != null || _mineOnly;
 
@@ -270,16 +272,58 @@ class RequestBoardProvider extends ChangeNotifier {
     _selectedStatus = null;
     _mineOnly = false;
     _selectedSort = 'newest';
+    _filterResetVersion++;
     return loadRequests(showLoading: true);
+  }
+
+  bool _matchesActiveFilters(FoodRequest request) {
+    if (_mineOnly &&
+        currentUserId != null &&
+        request.owner.id != currentUserId) {
+      return false;
+    }
+    if (_selectedStatus != null &&
+        _selectedStatus!.isNotEmpty &&
+        request.effectiveStatus != _selectedStatus) {
+      return false;
+    }
+    final trimmedQuery = _query.trim().toLowerCase();
+    if (trimmedQuery.isNotEmpty) {
+      final matchesQuery = request.title.toLowerCase().contains(trimmedQuery) ||
+          request.foodItem.toLowerCase().contains(trimmedQuery) ||
+          request.location.toLowerCase().contains(trimmedQuery);
+      if (!matchesQuery) return false;
+    }
+    return true;
   }
 
   /// Menyisipkan atau memperbarui item lokal setelah create/detail kembali.
   void upsertRequest(FoodRequest request) {
     final idx = _requests.indexWhere((item) => item.id == request.id);
+    final matches = _matchesActiveFilters(request);
+
     if (idx != -1) {
-      final updated = List<FoodRequest>.from(_requests);
-      updated[idx] = request;
-      _requests = updated;
+      if (matches) {
+        final updated = List<FoodRequest>.from(_requests);
+        updated[idx] = request;
+        _requests = updated;
+      } else {
+        _requests = _requests.where((item) => item.id != request.id).toList();
+        if (_totalCount > 0) {
+          _totalCount--;
+        }
+      }
+      _notify();
+      return;
+    }
+
+    if (!matches) return;
+
+    if (_selectedSort == 'oldest') {
+      if (!hasNextPage) {
+        _requests = [..._requests, request];
+      }
+      _totalCount++;
     } else {
       _requests = [request, ..._requests];
       _totalCount++;
