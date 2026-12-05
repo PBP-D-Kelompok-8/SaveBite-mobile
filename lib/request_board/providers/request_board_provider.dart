@@ -179,6 +179,11 @@ class RequestBoardProvider extends ChangeNotifier {
       _boardStatus = RequestBoardStatus.error;
       _errorMessage = e.message;
       _notify();
+    } catch (_) {
+      if (_disposed || generation != _requestGeneration) return;
+      _boardStatus = RequestBoardStatus.error;
+      _errorMessage = 'Terjadi kesalahan saat memproses respons server.';
+      _notify();
     }
   }
 
@@ -233,6 +238,11 @@ class RequestBoardProvider extends ChangeNotifier {
       if (_disposed || generation != _requestGeneration) return;
       _isLoadingMore = false;
       _errorMessage = e.message;
+      _notify();
+    } catch (_) {
+      if (_disposed || generation != _requestGeneration) return;
+      _isLoadingMore = false;
+      _errorMessage = 'Terjadi kesalahan saat memproses respons server.';
       _notify();
     }
   }

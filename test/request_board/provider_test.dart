@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
+import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/providers/request_board_provider.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
@@ -419,4 +420,116 @@ void main() {
       expect(multiPageProvider.totalCount, 26);
     });
   });
+
+  group('resilience against malformed responses and unexpected errors', () {
+    test('HTTP 200 non-JSON HTML ends in error state instead of stuck loading',
+        () async {
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((_) async {
+          return http.Response('<html>error</html>', 200);
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isLoading, isFalse);
+      expect(provider.errorMessage, isNotNull);
+    });
+
+    test('HTTP 200 malformed JSON ends in error state instead of stuck loading',
+        () async {
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((_) async {
+          return http.Response('{"results": ["not-a-map"]}', 200);
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isLoading, isFalse);
+      expect(provider.errorMessage, isNotNull);
+    });
+
+    test('catch-all handles unexpected errors in loadRequests and loadNextPage',
+        () async {
+      var throwOnPage1 = true;
+      var throwOnPage2 = false;
+
+      final service = _StubRequestBoardService(
+        sessionClient: SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient((_) async => http.Response('', 200)),
+        ),
+        onFetchRequests: (page) async {
+          if (page == 1 && throwOnPage1) {
+            throw StateError('Unexpected parser crash');
+          }
+          if (page == 2 && throwOnPage2) {
+            throw StateError('Unexpected page 2 crash');
+          }
+          return PaginatedResponse<FoodRequest>(
+            count: 25,
+            page: 1,
+            pageSize: 20,
+            totalPages: 2,
+            results: [FoodRequest.fromJson(_requestJson(1, 'Halaman 1'))],
+          );
+        },
+      );
+
+      final provider = RequestBoardProvider(service: service);
+
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isLoading, isFalse);
+      expect(
+        provider.errorMessage,
+        'Terjadi kesalahan saat memproses respons server.',
+      );
+
+      throwOnPage1 = false;
+      throwOnPage2 = true;
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.success);
+      expect(provider.hasNextPage, isTrue);
+
+      await provider.loadNextPage();
+      expect(provider.isLoadingMore, isFalse);
+      expect(
+        provider.errorMessage,
+        'Terjadi kesalahan saat memproses respons server.',
+      );
+    });
+  });
+}
+
+class _StubRequestBoardService extends RequestBoardService {
+  final Future<PaginatedResponse<FoodRequest>> Function(int page)
+      onFetchRequests;
+
+  _StubRequestBoardService({
+    required super.sessionClient,
+    required this.onFetchRequests,
+  });
+
+  @override
+  Future<PaginatedResponse<FoodRequest>> fetchRequests({
+    int page = 1,
+    String? query,
+    String? status,
+    bool mine = false,
+    String? sort,
+  }) {
+    return onFetchRequests(page);
+  }
 }
