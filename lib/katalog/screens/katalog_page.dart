@@ -55,9 +55,20 @@ class _KatalogPageState extends State<KatalogPage> {
     }
   }
 
+  String? _validateQuery(String? value) {
+    if (value != null && value.trim().length > 100) {
+      return 'Nama resep maksimal 100 karakter.';
+    }
+    return null;
+  }
+
   String? _validateIngredients(String? value) {
     if (value == null || value.trim().isEmpty) {
       return null;
+    }
+
+    if (value.trim().length > 200) {
+      return 'Daftar bahan maksimal 200 karakter.';
     }
 
     final uniqueIngredients = <String>[];
@@ -353,6 +364,7 @@ class _KatalogPageState extends State<KatalogPage> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
+                validator: _validateQuery,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -378,19 +390,27 @@ class _KatalogPageState extends State<KatalogPage> {
                 children: [
                   ActionChip(
                     label: const Text('Ayam'),
-                    onPressed: () => _applyQuickIngredient('ayam'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _applyQuickIngredient('ayam'),
                   ),
                   ActionChip(
                     label: const Text('Telur'),
-                    onPressed: () => _applyQuickIngredient('telur'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _applyQuickIngredient('telur'),
                   ),
                   ActionChip(
                     label: const Text('Nasi'),
-                    onPressed: () => _applyQuickIngredient('nasi'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _applyQuickIngredient('nasi'),
                   ),
                   ActionChip(
                     label: const Text('Pasta'),
-                    onPressed: () => _applyQuickQuery('pasta'),
+                    onPressed: _isLoading
+                        ? null
+                        : () => _applyQuickQuery('pasta'),
                   ),
                 ],
               ),

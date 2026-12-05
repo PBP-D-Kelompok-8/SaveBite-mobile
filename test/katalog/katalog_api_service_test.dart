@@ -101,6 +101,39 @@ void main() {
       expect(recipes.first.matches, 2);
     });
 
+    test(
+      'searchRecipes decodes UTF-8 characters when charset header is omitted',
+      () async {
+        final client = MockClient((request) async {
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode([
+                {
+                  'meal_id': '52893',
+                  'name': 'Crème Brûlée',
+                  'thumbnail': '',
+                  'category': 'Dessert',
+                  'area': 'French',
+                },
+              ]),
+            ),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final service = KatalogApiService(
+          baseUrl: baseUrl,
+          client: client,
+          session: KatalogSession(),
+        );
+
+        final recipes = await service.searchRecipes(query: 'creme');
+        expect(recipes.length, 1);
+        expect(recipes.first.name, 'Crème Brûlée');
+      },
+    );
+
     test('searchRecipes throws field validation message on 400', () async {
       final client = MockClient((request) async {
         return http.Response(

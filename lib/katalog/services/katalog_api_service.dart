@@ -103,17 +103,22 @@ class KatalogApiService {
     }
   }
 
+  String _decodeBody(http.Response response) {
+    return utf8.decode(response.bodyBytes);
+  }
+
   String _extractErrorMessage(http.Response response, {String? fallback}) {
     final defaultMessage =
         fallback ??
         'Terjadi kesalahan pada server (kode ${response.statusCode}).';
 
-    if (response.body.trim().isEmpty) {
+    final body = _decodeBody(response);
+    if (body.trim().isEmpty) {
       return defaultMessage;
     }
 
     try {
-      final decoded = jsonDecode(response.body);
+      final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) {
         final detail = decoded['detail'];
         if (detail is String && detail.trim().isNotEmpty) {
@@ -151,7 +156,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     final token = (data['token'] ?? '').toString();
     if (token.isEmpty) {
       throw const KatalogApiException(
@@ -189,7 +194,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final decoded = jsonDecode(response.body) as List<dynamic>;
+    final decoded = jsonDecode(_decodeBody(response)) as List<dynamic>;
     final results = <RecipeSummary>[];
     for (final item in decoded) {
       if (item is Map<String, dynamic>) {
@@ -208,7 +213,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return RecipeDetail.fromJson(decoded);
   }
 
@@ -220,7 +225,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final decoded = jsonDecode(response.body) as List<dynamic>;
+    final decoded = jsonDecode(_decodeBody(response)) as List<dynamic>;
     final bookmarks = <SavedRecipe>[];
     for (final item in decoded) {
       if (item is Map<String, dynamic>) {
@@ -242,7 +247,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return SavedRecipe.fromJson(decoded);
   }
 
@@ -261,7 +266,7 @@ class KatalogApiService {
     );
     _handleResponse(response);
 
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return SavedRecipe.fromJson(decoded);
   }
 

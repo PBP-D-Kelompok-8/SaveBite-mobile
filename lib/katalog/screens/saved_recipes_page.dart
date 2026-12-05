@@ -170,8 +170,15 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
       setState(() {
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.isUnauthorized
+                ? 'Sesi login berakhir. Silakan masuk kembali.'
+                : error.message,
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {

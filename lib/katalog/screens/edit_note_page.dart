@@ -54,8 +54,15 @@ class _EditNotePageState extends State<EditNotePage> {
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.isUnauthorized
+                ? 'Sesi login berakhir. Silakan masuk kembali.'
+                : error.message,
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {
