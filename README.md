@@ -99,13 +99,15 @@ Setiap modul dikerjakan oleh satu anggota dan terdiri dari halaman-halaman Flutt
 ### 5. Jurnal Jejak Makanan: Georgius Satria Adibrata
 
 **Deskripsi:** Modul rekam jejak pribadi (*tracker*) untuk menghitung dan mengevaluasi persentase makanan yang berhasil diselamatkan atau terbuang.
-**Model Dasar:** Menyimpan log harian berupa nama makanan, status konsumsi (Terselamatkan/Terbuang), dan catatan riwayat makanan.
+**Model Dasar:** Menyimpan log harian berupa nama makanan, jumlah, satuan (kg, gr, pcs, porsi, liter), status konsumsi (Terselamatkan/Terbuang), catatan, dan waktu pencatatan. Log yang berasal dari rescue plan ditandai otomatis.
 **Fitur CRUD:**
 
 - **Create:** Mencatat log riwayat makanan harian beserta status akhirnya.
 - **Read:** Menampilkan log riwayat secara kronologis serta ringkasan persentase keberhasilan (*success rate*).
-- **Update:** Mengedit catatan atau memperbaiki input status dan jumlah yang salah.
+- **Update:** Mengedit nama, jumlah, satuan, status, atau catatan pada log yang salah input.
 - **Delete:** Menghapus baris catatan riwayat dari jurnal.
+
+Jurnal adalah data pribadi, jadi memerlukan login. Pengguna tamu diarahkan ke halaman login.
 
 ## 🔌 Daftar Endpoint Django REST Framework
 
@@ -114,7 +116,9 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 
 | Modul | Method | Endpoint | Fungsi |
 | ----- | ----- | ----- | ----- |
-| Autentikasi | POST | `/login/`, `/register/`, `/logout/` *(sesi Django; target API mobile diselaraskan dengan tim)* | Login, registrasi, dan logout pengguna |
+| Autentikasi | POST | `/api/v1/auth/token/` | Login, mengembalikan token |
+| Autentikasi | POST | `/api/v1/auth/register/` | Registrasi dan langsung login |
+| Autentikasi | GET | `/api/v1/auth/me/` | Profil pengguna aktif, validasi token | 
 | 1. Katalog Resep | GET / POST | `/api/bookmarks/` | Daftar dan tambah *bookmark* |
 | 1. Katalog Resep | PUT / DELETE | `/api/bookmarks/<id>/` | Ubah catatan dan hapus *bookmark* |
 | 2. Food Rescue Planner | GET / POST | `/api/rescue-plans/` | Daftar dan tambah *rescue plan* |
@@ -135,5 +139,5 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 
 1. **Pusat data di web Django (PWS):** Seluruh data aplikasi (akun pengguna, *bookmark* resep, *rescue plan*, resep komunitas, *request board*, dan jurnal) tersimpan di database situs web Django SaveBite yang sudah di-*deploy* di PWS. Aplikasi Flutter tidak menyimpan data statis; semua data berasal dari server.
 2. **Web service (Django REST Framework):** Situs web Django menyediakan endpoint API menggunakan **Django REST Framework** (*serializer* dan *view/viewset*) untuk mengonversi data dari database menjadi format **JSON** serta memproses permintaan autentikasi dan manipulasi data.
-3. **Komunikasi asinkron di Flutter:** Aplikasi Flutter mengirim permintaan HTTP secara asinkron (menggunakan package seperti `pbp_django_auth` dan `http`) ke endpoint API Django untuk mengambil, menambah, mengubah, maupun menghapus data. Sesi login dikelola melalui cookie yang dikirim bersama setiap permintaan.
+3. **Komunikasi asinkron di Flutter:** Aplikasi Flutter mengirim permintaan HTTP secara asinkron (package http) ke endpoint API Django untuk mengambil, menambah, mengubah, maupun menghapus data. Autentikasi memakai token (Authorization: Token <token>) yang diperoleh saat login, dikelola oleh SaveBiteSessionClient dan disimpan dengan shared_preferences, lalu dikirim otomatis pada setiap permintaan.
 4. **Penyajian UI:** Respons JSON yang diterima Flutter di-*parsing* ke dalam model Dart dan ditampilkan secara dinamis pada halaman masing-masing modul. Perubahan data di situs web akan terlihat di aplikasi, begitu pula sebaliknya.
