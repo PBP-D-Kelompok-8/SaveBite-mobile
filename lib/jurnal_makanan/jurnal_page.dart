@@ -4,6 +4,7 @@ import 'package:savebite_mobile/jurnal_makanan/models/food_log.dart';
 import 'package:savebite_mobile/jurnal_makanan/services/food_log_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
+import 'package:savebite_mobile/jurnal_makanan/food_log_form_page.dart';
 
 class JurnalPage extends StatefulWidget {
   const JurnalPage({super.key});
@@ -106,6 +107,55 @@ class _JurnalPageState extends State<JurnalPage> {
     return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
   }
 
+  Future<void> _openForm([FoodLog? log]) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => FoodLogFormPage(log: log)),
+    );
+    if (saved == true && mounted) {
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Catatan berhasil disimpan.')),
+      );
+    }
+  }
+
+    Future<void> _confirmDelete(FoodLog log) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus catatan?'),
+        content: Text('Catatan "${log.foodName}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await _service.deleteLog(log.id);
+      if (!mounted) return;
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Catatan berhasil dihapus.')),
+      );
+    } on FoodLogException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,7 +164,11 @@ class _JurnalPageState extends State<JurnalPage> {
         title: const Text('Jurnal Jejak Makanan'),
       ),
       drawer: const LeftDrawer(),
-      // TODO langkah berikutnya: FloatingActionButton untuk tambah log
+            floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openForm,
+        icon: const Icon(Icons.add),
+        label: const Text('Tambah'),
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _buildBody(),
@@ -218,6 +272,7 @@ class _JurnalPageState extends State<JurnalPage> {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
+        onTap: () => _openForm(log),
         leading: Icon(
           log.isSaved ? Icons.check_circle : Icons.delete_forever,
           color: color,
@@ -232,6 +287,16 @@ class _JurnalPageState extends State<JurnalPage> {
           '${log.notes.isNotEmpty ? '\n${log.notes}' : ''}',
         ),
         isThreeLine: true,
+        trailing: PopupMenuButton<String>(
+          onSelected: (v) {
+            if (v == 'edit') _openForm(log);
+            if (v == 'delete') _confirmDelete(log);
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('Edit')),
+            PopupMenuItem(value: 'delete', child: Text('Hapus')),
+          ],
+        ),
       ),
     );
   }

@@ -4,6 +4,8 @@ import 'package:savebite_mobile/request_board/providers/request_board_provider.d
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
+
 
 void main() {
   runApp(const MyApp());
@@ -39,7 +41,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
           useMaterial3: true,
         ),
-        home: const MyHomePage(title: 'SaveBite'),
+        home: const LoginPage(),
       ),
     );
   }
