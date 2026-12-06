@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/saved_recipe.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
+import 'package:savebite_mobile/katalog/widgets/katalog_auth_helper.dart';
 
 /// Halaman untuk mengubah catatan pribadi pada resep yang sudah disimpan.
 class EditNotePage extends StatefulWidget {
   final SavedRecipe recipe;
   final KatalogApiService? apiService;
+  final SaveBiteSessionClient? sessionClient;
 
-  const EditNotePage({super.key, required this.recipe, this.apiService});
+  const EditNotePage({
+    super.key,
+    required this.recipe,
+    this.apiService,
+    this.sessionClient,
+  });
 
   @override
   State<EditNotePage> createState() => _EditNotePageState();
@@ -15,6 +23,7 @@ class EditNotePage extends StatefulWidget {
 
 class _EditNotePageState extends State<EditNotePage> {
   final _formKey = GlobalKey<FormState>();
+  SaveBiteSessionClient? _ownedSessionClient;
   late final TextEditingController _noteController;
   late final KatalogApiService _apiService;
 
@@ -24,11 +33,26 @@ class _EditNotePageState extends State<EditNotePage> {
   void initState() {
     super.initState();
     _noteController = TextEditingController(text: widget.recipe.note);
-    _apiService = widget.apiService ?? KatalogApiService();
+    _apiService =
+        widget.apiService ??
+        KatalogApiService(sessionClient: _resolveSessionClient());
+  }
+
+  SaveBiteSessionClient _resolveSessionClient() {
+    if (widget.sessionClient != null) {
+      return widget.sessionClient!;
+    }
+    final globalSession = findGlobalSessionClient(context);
+    if (globalSession != null) {
+      return globalSession;
+    }
+    _ownedSessionClient = SaveBiteSessionClient();
+    return _ownedSessionClient!;
   }
 
   @override
   void dispose() {
+    _ownedSessionClient?.dispose();
     _noteController.dispose();
     super.dispose();
   }

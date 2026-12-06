@@ -1,60 +1,100 @@
 import 'package:flutter/material.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/saved_recipe.dart';
 import 'package:savebite_mobile/katalog/screens/edit_note_page.dart';
 import 'package:savebite_mobile/katalog/screens/recipe_detail_page.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
-import 'package:savebite_mobile/katalog/services/katalog_session.dart';
-import 'package:savebite_mobile/katalog/widgets/katalog_login_dialog.dart';
+import 'package:savebite_mobile/katalog/widgets/katalog_auth_helper.dart';
 import 'package:savebite_mobile/katalog/widgets/recipe_card.dart';
 
 /// Halaman daftar resep tersimpan (bookmark) beserta catatan pribadi pengguna.
 class SavedRecipesPage extends StatefulWidget {
   final KatalogApiService? apiService;
-  final KatalogSession? session;
+  final SaveBiteSessionClient? sessionClient;
 
-  const SavedRecipesPage({super.key, this.apiService, this.session});
+  const SavedRecipesPage({super.key, this.apiService, this.sessionClient});
 
   @override
   State<SavedRecipesPage> createState() => _SavedRecipesPageState();
 }
 
 class _SavedRecipesPageState extends State<SavedRecipesPage> {
-  late final KatalogSession _session;
+  SaveBiteSessionClient? _ownedSessionClient;
+  late final SaveBiteSessionClient _sessionClient;
   late final KatalogApiService _apiService;
 
   List<SavedRecipe> _bookmarks = [];
   bool _isLoading = false;
+  bool _wasAuthenticated = false;
+  bool _hasAttemptedLoad = false;
   String? _errorMessage;
   int? _deletingId;
 
   @override
   void initState() {
     super.initState();
-    _session = widget.session ?? katalogSession;
-    _apiService = widget.apiService ?? KatalogApiService(session: _session);
-    _session.addListener(_onSessionChanged);
-    if (_session.isLoggedIn) {
+    _sessionClient = _resolveSessionClient();
+    _wasAuthenticated = _sessionClient.isAuthenticated;
+    _apiService =
+        widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
+    _sessionClient.addListener(_onSessionChanged);
+    if (_sessionClient.isAuthenticated) {
       _loadBookmarks();
     }
   }
 
+  SaveBiteSessionClient _resolveSessionClient() {
+    if (widget.sessionClient != null) {
+      return widget.sessionClient!;
+    }
+    if (widget.apiService != null) {
+      return widget.apiService!.sessionClient;
+    }
+    final globalSession = findGlobalSessionClient(context);
+    if (globalSession != null) {
+      return globalSession;
+    }
+    _ownedSessionClient = SaveBiteSessionClient();
+    return _ownedSessionClient!;
+  }
+
   @override
   void dispose() {
-    _session.removeListener(_onSessionChanged);
+    _sessionClient.removeListener(_onSessionChanged);
+    _ownedSessionClient?.dispose();
     super.dispose();
   }
 
   void _onSessionChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) return;
+    final isAuthenticated = _sessionClient.isAuthenticated;
+    if (_wasAuthenticated && !isAuthenticated) {
+      _wasAuthenticated = false;
+      _hasAttemptedLoad = false;
+      setState(() {
+        _bookmarks = [];
+        _errorMessage = null;
+        _deletingId = null;
+      });
+      return;
     }
+    if (!_wasAuthenticated && isAuthenticated) {
+      _wasAuthenticated = true;
+      setState(() {});
+      if (!_isLoading) {
+        _loadBookmarks();
+      }
+      return;
+    }
+    setState(() {});
   }
 
   Future<void> _loadBookmarks() async {
-    if (!_session.isLoggedIn) {
+    if (!_sessionClient.isAuthenticated) {
       return;
     }
 
+    _hasAttemptedLoad = true;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -83,11 +123,8 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
   }
 
   Future<void> _openLogin() async {
-    final loggedIn = await showKatalogLoginDialog(
-      context,
-      apiService: _apiService,
-    );
-    if (loggedIn && mounted) {
+    final loggedIn = await openGlobalLoginPage(context, _sessionClient);
+    if (loggedIn && mounted && !_hasAttemptedLoad) {
       await _loadBookmarks();
     }
   }
@@ -100,11 +137,11 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
           mealId: item.mealId,
           initialName: item.name,
           apiService: _apiService,
-          session: _session,
+          sessionClient: _sessionClient,
         ),
       ),
     );
-    if (mounted && _session.isLoggedIn) {
+    if (mounted && _sessionClient.isAuthenticated) {
       await _loadBookmarks();
     }
   }
@@ -194,7 +231,7 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Resep Tersimpan')),
-      body: !_session.isLoggedIn
+      body: !_sessionClient.isAuthenticated
           ? _buildLoginPrompt(context)
           : RefreshIndicator(
               onRefresh: _loadBookmarks,
