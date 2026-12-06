@@ -8,6 +8,7 @@ import 'package:savebite_mobile/request_board/screens/request_board_page.dart';
 import 'package:savebite_mobile/food_rescue_planner/screens/food_rescue_plan_page.dart';
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';
 import 'package:savebite_mobile/katalog/screens/katalog_page.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -22,7 +23,6 @@ class LeftDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final session = _maybeWatchSession(context);
     final isAuthenticated = session?.isAuthenticated ?? false;
     final statusLabel = isAuthenticated
@@ -30,12 +30,13 @@ class LeftDrawer extends StatelessWidget {
         : 'Mode Tamu';
 
     return Drawer(
+      backgroundColor: SaveBiteColors.paper,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           DrawerHeader(
-            decoration: BoxDecoration(
-              color: colorScheme.primary,
+            decoration: const BoxDecoration(
+              color: SaveBiteColors.accentDarkGreen,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,7 +45,7 @@ class LeftDrawer extends StatelessWidget {
                 Text(
                   'SaveBite',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: colorScheme.onPrimary,
+                        color: SaveBiteColors.inkLight,
                         fontWeight: FontWeight.bold,
                       ),
                 ),
@@ -52,7 +53,7 @@ class LeftDrawer extends StatelessWidget {
                 Text(
                   'Food Waste Management',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onPrimary.withValues(alpha: 0.9),
+                        color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
                       ),
                 ),
                 const SizedBox(height: 8),
@@ -63,7 +64,9 @@ class LeftDrawer extends StatelessWidget {
                           ? Icons.verified_user_rounded
                           : Icons.person_outline_rounded,
                       size: 16,
-                      color: colorScheme.onPrimary.withValues(alpha: 0.9),
+                      color: isAuthenticated
+                          ? SaveBiteColors.accentGreen
+                          : SaveBiteColors.inkLight.withValues(alpha: 0.9),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -72,7 +75,7 @@ class LeftDrawer extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: colorScheme.onPrimary,
+                              color: SaveBiteColors.inkLight,
                               fontWeight: FontWeight.w600,
                             ),
                       ),

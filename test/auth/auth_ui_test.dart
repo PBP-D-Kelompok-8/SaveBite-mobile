@@ -9,6 +9,7 @@ import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/auth/screens/register_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
+import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -155,6 +156,10 @@ void main() {
         find.byKey(const Key('register_confirm_field')),
         'StrongPass123!',
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('register_submit_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('register_submit_button')));
       await tester.pumpAndSettle();
 
@@ -190,6 +195,10 @@ void main() {
         find.byKey(const Key('register_confirm_field')),
         'StrongPass123!',
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('register_submit_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('register_submit_button')));
       await tester.pumpAndSettle();
 
@@ -244,6 +253,58 @@ void main() {
 
       expect(find.text('Mode Tamu'), findsOneWidget);
       expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
+    });
+  });
+
+  group('SaveBiteNavbar dropdown auth integration', () {
+    testWidgets(
+        'expands dropdown showing module links and switches Login/Daftar to Keluar',
+        (tester) async {
+      final session = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((_) async => http.Response('', 200)),
+      );
+
+      await tester.pumpWidget(
+        wrapWithSession(
+          session,
+          const Scaffold(
+            body: Column(
+              children: [
+                SaveBiteNavbar(activeRoute: 'home'),
+                Spacer(),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // Expand navbar dropdown
+      await tester.tap(find.byKey(const Key('navbar_menu_toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Planner'), findsOneWidget);
+      expect(find.text('Resep'), findsOneWidget);
+      expect(find.text('Komunitas'), findsOneWidget);
+      expect(find.text('Request'), findsOneWidget);
+      expect(find.text('Jurnal'), findsOneWidget);
+      expect(find.byKey(const Key('navbar_login_button')), findsOneWidget);
+      expect(find.byKey(const Key('navbar_register_button')), findsOneWidget);
+      expect(find.byKey(const Key('navbar_logout_button')), findsNothing);
+
+      // Simulate login
+      session.setSession(token: 'tok', userId: 7, username: 'reshandy');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Halo, reshandy'), findsOneWidget);
+      expect(find.byKey(const Key('navbar_logout_button')), findsOneWidget);
+      expect(find.byKey(const Key('navbar_login_button')), findsNothing);
+
+      // Tap logout
+      await tester.tap(find.byKey(const Key('navbar_logout_button')));
+      await tester.pumpAndSettle();
+
+      expect(session.isAuthenticated, isFalse);
     });
   });
 }
