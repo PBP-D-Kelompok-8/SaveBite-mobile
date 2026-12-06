@@ -30,24 +30,41 @@ class FoodRescuePlanCard extends StatelessWidget {
   String get statusLabel {
     switch (plan.status) {
       case 'success':
-        return 'Success';
+        return 'Berhasil';
       case 'failed':
-        return 'Failed';
+        return 'Gagal';
       default:
-        return 'Ongoing';
+        return 'Berlangsung';
     }
   }
 
   String get actionLabel {
     switch (plan.metodeAksi) {
       case 'cook':
-        return 'Cook';
+        return 'Masak';
       case 'preserve':
-        return 'Preserve';
+        return 'Awetkan';
       case 'share':
-        return 'Share';
+        return 'Bagikan';
       default:
         return plan.metodeAksi;
+    }
+  }
+
+  String get unitLabel {
+    switch (plan.satuan) {
+      case 'kg':
+        return 'Kilogram';
+      case 'gr':
+        return 'Gram';
+      case 'pcs':
+        return 'Pieces';
+      case 'porsi':
+        return 'Porsi';
+      case 'liter':
+        return 'Liter';
+      default:
+        return plan.satuan;
     }
   }
 
@@ -87,24 +104,20 @@ class FoodRescuePlanCard extends StatelessWidget {
                     ),
                     PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete'),
+                      child: Text('Hapus'),
                     ),
                   ],
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text('${plan.jumlah} ${plan.satuan}'),
+            Text('${plan.jumlah} $unitLabel'),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _infoChip(
-                  Icons.restaurant,
-                  actionLabel,
-                  Colors.blue,
-                ),
+                _infoChip(Icons.restaurant, actionLabel, Colors.blue),
                 _infoChip(
                   Icons.calendar_today,
                   '${plan.targetDate.day}/'
@@ -112,11 +125,7 @@ class FoodRescuePlanCard extends StatelessWidget {
                   '${plan.targetDate.year}',
                   Colors.blueGrey,
                 ),
-                _infoChip(
-                  Icons.circle,
-                  statusLabel,
-                  statusColor,
-                ),
+                _infoChip(Icons.circle, statusLabel, statusColor),
               ],
             ),
             if (plan.notes.isNotEmpty) ...[
@@ -133,7 +142,7 @@ class FoodRescuePlanCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onStatusChange,
                   icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Update Status'),
+                  label: const Text('Ubah Status'),
                 ),
               ),
             ],
@@ -143,16 +152,9 @@ class FoodRescuePlanCard extends StatelessWidget {
     );
   }
 
-  Widget _infoChip(
-    IconData icon,
-    String label,
-    Color color,
-  ) {
+  Widget _infoChip(IconData icon, String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),

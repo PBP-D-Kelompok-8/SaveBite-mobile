@@ -148,7 +148,7 @@ class FoodRescuePlanService {
       results = decoded['results'];
     } else {
       throw FoodRescuePlanException(
-        'Format daftar rescue plan tidak sesuai.',
+        'Format daftar rencana penyelamatan makanan tidak sesuai.',
         statusCode: response.statusCode,
       );
     }
