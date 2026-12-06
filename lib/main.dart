@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/request_board/providers/request_board_provider.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
-import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
 
 void main() {
@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<SaveBiteSessionClient>(
-          create: (_) => SaveBiteSessionClient(),
+          create: (_) => SaveBiteSessionClient()..restoreSession(),
         ),
         ProxyProvider<SaveBiteSessionClient, RequestBoardService>(
           update: (_, sessionClient, _) => RequestBoardService(

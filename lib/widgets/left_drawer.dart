@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/jurnal_makanan/jurnal_page.dart';
 import 'package:savebite_mobile/main.dart';
 import 'package:savebite_mobile/request_board/screens/request_board_page.dart';
@@ -9,9 +12,22 @@ import 'package:savebite_mobile/katalog/screens/katalog_page.dart';
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
 
+  SaveBiteSessionClient? _maybeWatchSession(BuildContext context) {
+    try {
+      return context.watch<SaveBiteSessionClient>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final session = _maybeWatchSession(context);
+    final isAuthenticated = session?.isAuthenticated ?? false;
+    final statusLabel = isAuthenticated
+        ? 'Halo, ${session?.currentUsername ?? 'Pengguna'}'
+        : 'Mode Tamu';
 
     return Drawer(
       child: ListView(
@@ -38,6 +54,30 @@ class LeftDrawer extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onPrimary.withValues(alpha: 0.9),
                       ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      isAuthenticated
+                          ? Icons.verified_user_rounded
+                          : Icons.person_outline_rounded,
+                      size: 16,
+                      color: colorScheme.onPrimary.withValues(alpha: 0.9),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        statusLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: colorScheme.onPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -114,6 +154,36 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
+          if (session != null) ...[
+            const Divider(),
+            if (isAuthenticated)
+              ListTile(
+                key: const Key('drawer_logout_tile'),
+                leading: const Icon(Icons.logout_rounded),
+                title: const Text('Keluar'),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  Navigator.pop(context);
+                  await session.logout();
+                  messenger?.showSnackBar(
+                    const SnackBar(content: Text('Kamu telah keluar.')),
+                  );
+                },
+              )
+            else
+              ListTile(
+                key: const Key('drawer_login_tile'),
+                leading: const Icon(Icons.login_rounded),
+                title: const Text('Masuk / Daftar'),
+                onTap: () {
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                  );
+                },
+              ),
+          ],
 
         ],
       ),
