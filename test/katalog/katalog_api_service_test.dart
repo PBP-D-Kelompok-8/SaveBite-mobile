@@ -3,74 +3,39 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
-import 'package:savebite_mobile/katalog/services/katalog_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const baseUrl = 'https://example.test';
 
-  group('KatalogApiService.login', () {
-    test('stores token and username on 200', () async {
-      final session = KatalogSession();
-      final client = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/auth/token/');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['username'], 'ilham');
-        expect(body['password'], 'rahasia');
-        return http.Response(jsonEncode({'token': 'abc.token.123'}), 200);
-      });
-
-      final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
-
-      final token = await service.login(username: 'ilham', password: 'rahasia');
-      expect(token, 'abc.token.123');
-      expect(session.isLoggedIn, isTrue);
-      expect(session.username, 'ilham');
-    });
-
-    test('throws KatalogApiException with detail message on 400', () async {
-      final session = KatalogSession();
-      final client = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'detail': 'Username atau password salah.'}),
-          400,
-        );
-      });
-
-      final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
-
-      await expectLater(
-        () => service.login(username: 'ilham', password: 'salah'),
-        throwsA(
-          isA<KatalogApiException>()
-              .having((e) => e.statusCode, 'statusCode', 400)
-              .having(
-                (e) => e.message,
-                'message',
-                'Username atau password salah.',
-              ),
-        ),
-      );
-      expect(session.isLoggedIn, isFalse);
-    });
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
   });
 
+  SaveBiteSessionClient createSessionClient(
+    MockClient httpClient, {
+    bool authenticated = false,
+  }) {
+    final sessionClient = SaveBiteSessionClient(
+      baseUrl: baseUrl,
+      httpClient: httpClient,
+    );
+    if (authenticated) {
+      sessionClient.setSession(token: 'tok-123', userId: 7, username: 'ilham');
+    }
+    return sessionClient;
+  }
+
   group('KatalogApiService public recipe endpoints', () {
-    test('searchRecipes returns parsed list on 200', () async {
+    test('searchRecipes skips Authorization header even when logged in and parses list on 200', () async {
       final client = MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/v1/katalog/recipes/');
         expect(request.url.queryParameters['q'], 'chicken');
         expect(request.url.queryParameters['ingredients'], 'ayam, telur');
+        expect(request.headers['Authorization'], isNull);
         return http.Response(
           jsonEncode([
             {
@@ -87,9 +52,7 @@ void main() {
       });
 
       final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: KatalogSession(),
+        sessionClient: createSessionClient(client, authenticated: true),
       );
 
       final recipes = await service.searchRecipes(
@@ -123,9 +86,7 @@ void main() {
         });
 
         final service = KatalogApiService(
-          baseUrl: baseUrl,
-          client: client,
-          session: KatalogSession(),
+          sessionClient: createSessionClient(client),
         );
 
         final recipes = await service.searchRecipes(query: 'creme');
@@ -145,9 +106,7 @@ void main() {
       });
 
       final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: KatalogSession(),
+        sessionClient: createSessionClient(client),
       );
 
       await expectLater(
@@ -175,9 +134,7 @@ void main() {
       });
 
       final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: KatalogSession(),
+        sessionClient: createSessionClient(client),
       );
 
       await expectLater(
@@ -192,170 +149,203 @@ void main() {
       );
     });
 
-    test(
-      'getRecipeDetail sends token header when logged in and handles 404',
-      () async {
-        final session = KatalogSession()
-          ..setSession(token: 'token-xyz', username: 'ilham');
-
-        final client = MockClient((request) async {
-          expect(request.headers['Authorization'], 'Token token-xyz');
-          if (request.url.path.endsWith('/52772/')) {
-            return http.Response(
-              jsonEncode({
-                'meal_id': '52772',
-                'name': 'Teriyaki Chicken Casserole',
-                'thumbnail': '',
-                'category': 'Chicken',
-                'area': 'Japanese',
-                'instructions': 'Cook well.',
-                'tags': ['Meat'],
-                'youtube': '',
-                'source': '',
-                'ingredients': [
-                  {'name': 'Chicken', 'measure': '250g'},
-                ],
-                'is_saved': true,
-                'bookmark_id': 9,
-              }),
-              200,
-            );
-          }
-          return http.Response(
-            jsonEncode({'detail': 'Resep tidak ditemukan.'}),
-            404,
-          );
-        });
-
-        final service = KatalogApiService(
-          baseUrl: baseUrl,
-          client: client,
-          session: session,
-        );
-
-        final detail = await service.getRecipeDetail('52772');
-        expect(detail.isSaved, isTrue);
-        expect(detail.bookmarkId, 9);
-
-        await expectLater(
-          () => service.getRecipeDetail('99999'),
-          throwsA(
-            isA<KatalogApiException>().having(
-              (e) => e.statusCode,
-              'statusCode',
-              404,
-            ),
-          ),
-        );
-      },
-    );
-  });
-
-  group('KatalogApiService bookmark endpoints', () {
-    test('getBookmarks parses list on 200 and clears session on 401', () async {
-      final session = KatalogSession()
-        ..setSession(token: 'valid-token', username: 'ilham');
-
-      var returnUnauthorized = false;
+    test('getRecipeDetail sends Token Authorization header when logged in and handles 404', () async {
       final client = MockClient((request) async {
-        if (returnUnauthorized) {
+        expect(request.headers['Authorization'], 'Token tok-xyz');
+        if (request.url.path.endsWith('/52772/')) {
           return http.Response(
             jsonEncode({
-              'detail': 'Authentication credentials were not provided.',
-            }),
-            401,
-          );
-        }
-        expect(request.headers['Authorization'], 'Token valid-token');
-        return http.Response(
-          jsonEncode([
-            {
-              'id': 3,
               'meal_id': '52772',
               'name': 'Teriyaki Chicken Casserole',
               'thumbnail': '',
               'category': 'Chicken',
               'area': 'Japanese',
-              'note': 'Catatan awal',
-              'created_at': '2026-11-30T08:00:00Z',
-              'updated_at': '2026-11-30T08:00:00Z',
-            },
-          ]),
-          200,
+              'instructions': 'Cook well.',
+              'tags': ['Meat'],
+              'youtube': '',
+              'source': '',
+              'ingredients': [
+                {'name': 'Chicken', 'measure': '250g'},
+              ],
+              'is_saved': true,
+              'bookmark_id': 9,
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({'detail': 'Resep tidak ditemukan.'}),
+          404,
         );
       });
 
-      final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+      final sessionClient = createSessionClient(client)
+        ..setSession(token: 'tok-xyz', userId: 7, username: 'ilham');
+      final service = KatalogApiService(sessionClient: sessionClient);
 
-      final list = await service.getBookmarks();
-      expect(list.length, 1);
-      expect(list.first.note, 'Catatan awal');
+      final detail = await service.getRecipeDetail('52772');
+      expect(detail.isSaved, isTrue);
+      expect(detail.bookmarkId, 9);
 
-      returnUnauthorized = true;
       await expectLater(
-        () => service.getBookmarks(),
+        () => service.getRecipeDetail('99999'),
         throwsA(
           isA<KatalogApiException>().having(
-            (e) => e.isUnauthorized,
-            'isUnauthorized',
-            isTrue,
+            (e) => e.statusCode,
+            'statusCode',
+            404,
           ),
         ),
       );
-      expect(session.isLoggedIn, isFalse);
     });
 
-    test('saveBookmark handles both 201 created and 200 existing', () async {
-      final session = KatalogSession()
-        ..setSession(token: 'token-123', username: 'ilham');
-      var statusCode = 201;
+    test(
+      'getRecipeDetail clears expired token on 401 and retries once as guest',
+      () async {
+        var callCount = 0;
+        final client = MockClient((request) async {
+          callCount += 1;
+          if (callCount == 1) {
+            expect(request.headers['Authorization'], 'Token expired-tok');
+            return http.Response(
+              jsonEncode({'detail': 'Invalid or expired token.'}),
+              401,
+            );
+          }
+          expect(request.headers['Authorization'], isNull);
+          return http.Response(
+            jsonEncode({
+              'meal_id': '52772',
+              'name': 'Teriyaki Chicken Casserole',
+              'thumbnail': '',
+              'category': 'Chicken',
+              'area': 'Japanese',
+              'instructions': 'Cook well.',
+              'tags': const [],
+              'youtube': '',
+              'source': '',
+              'ingredients': const [],
+              'is_saved': false,
+              'bookmark_id': null,
+            }),
+            200,
+          );
+        });
 
-      final client = MockClient((request) async {
-        expect(request.method, 'POST');
-        expect(request.url.path, '/api/v1/katalog/bookmarks/');
-        final body = jsonDecode(request.body) as Map<String, dynamic>;
-        expect(body['meal_id'], '52772');
-        return http.Response(
-          jsonEncode({
-            'id': 5,
-            'meal_id': '52772',
-            'name': 'Teriyaki Chicken Casserole',
-            'thumbnail': '',
-            'category': 'Chicken',
-            'area': 'Japanese',
-            'note': '',
-            'created_at': '2026-11-30T08:00:00Z',
-            'updated_at': '2026-11-30T08:00:00Z',
-          }),
-          statusCode,
+        final sessionClient = createSessionClient(client)
+          ..setSession(token: 'expired-tok', userId: 7, username: 'ilham');
+        final service = KatalogApiService(sessionClient: sessionClient);
+
+        final detail = await service.getRecipeDetail('52772');
+        expect(callCount, 2);
+        expect(sessionClient.isAuthenticated, isFalse);
+        expect(detail.mealId, '52772');
+        expect(detail.isSaved, isFalse);
+      },
+    );
+  });
+
+  group('KatalogApiService bookmark endpoints', () {
+    test(
+      'getBookmarks sends Token Authorization and clears session on 401',
+      () async {
+        var returnUnauthorized = false;
+        final client = MockClient((request) async {
+          if (returnUnauthorized) {
+            return http.Response(
+              jsonEncode({
+                'detail': 'Authentication credentials were not provided.',
+              }),
+              401,
+            );
+          }
+          expect(request.headers['Authorization'], 'Token tok-123');
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 3,
+                'meal_id': '52772',
+                'name': 'Teriyaki Chicken Casserole',
+                'thumbnail': '',
+                'category': 'Chicken',
+                'area': 'Japanese',
+                'note': 'Catatan awal',
+                'created_at': '2026-11-30T08:00:00Z',
+                'updated_at': '2026-11-30T08:00:00Z',
+              },
+            ]),
+            200,
+          );
+        });
+
+        final sessionClient = createSessionClient(client, authenticated: true);
+        final service = KatalogApiService(sessionClient: sessionClient);
+
+        final list = await service.getBookmarks();
+        expect(list.length, 1);
+        expect(list.first.note, 'Catatan awal');
+
+        returnUnauthorized = true;
+        await expectLater(
+          () => service.getBookmarks(),
+          throwsA(
+            isA<KatalogApiException>().having(
+              (e) => e.isUnauthorized,
+              'isUnauthorized',
+              isTrue,
+            ),
+          ),
         );
-      });
+        expect(sessionClient.isAuthenticated, isFalse);
+      },
+    );
 
-      final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+    test(
+      'saveBookmark sends Token Authorization and handles 201 and 200',
+      () async {
+        var statusCode = 201;
 
-      final created = await service.saveBookmark('52772');
-      expect(created.id, 5);
+        final client = MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/katalog/bookmarks/');
+          expect(request.headers['Authorization'], 'Token tok-123');
+          expect(request.headers['Content-Type'], contains('application/json'));
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['meal_id'], '52772');
+          return http.Response(
+            jsonEncode({
+              'id': 5,
+              'meal_id': '52772',
+              'name': 'Teriyaki Chicken Casserole',
+              'thumbnail': '',
+              'category': 'Chicken',
+              'area': 'Japanese',
+              'note': '',
+              'created_at': '2026-11-30T08:00:00Z',
+              'updated_at': '2026-11-30T08:00:00Z',
+            }),
+            statusCode,
+          );
+        });
 
-      statusCode = 200;
-      final existing = await service.saveBookmark('52772');
-      expect(existing.id, 5);
-    });
+        final service = KatalogApiService(
+          sessionClient: createSessionClient(client, authenticated: true),
+        );
 
-    test('updateBookmarkNote sends PATCH with note payload', () async {
-      final session = KatalogSession()
-        ..setSession(token: 'token-123', username: 'ilham');
+        final created = await service.saveBookmark('52772');
+        expect(created.id, 5);
 
+        statusCode = 200;
+        final existing = await service.saveBookmark('52772');
+        expect(existing.id, 5);
+      },
+    );
+
+    test('updateBookmarkNote sends PATCH with Token Authorization and note payload', () async {
       final client = MockClient((request) async {
         expect(request.method, 'PATCH');
         expect(request.url.path, '/api/v1/katalog/bookmarks/5/');
+        expect(request.headers['Authorization'], 'Token tok-123');
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         expect(body['note'], 'Pakai bawang putih lebih banyak');
         return http.Response(
@@ -375,9 +365,7 @@ void main() {
       });
 
       final service = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
+        sessionClient: createSessionClient(client, authenticated: true),
       );
 
       final updated = await service.updateBookmarkNote(
@@ -387,26 +375,19 @@ void main() {
       expect(updated.note, 'Pakai bawang putih lebih banyak');
     });
 
-    test(
-      'deleteBookmark handles 204 empty body without JSON decode error',
-      () async {
-        final session = KatalogSession()
-          ..setSession(token: 'token-123', username: 'ilham');
+    test('deleteBookmark sends DELETE with Token Authorization and handles 204 empty body', () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'DELETE');
+        expect(request.url.path, '/api/v1/katalog/bookmarks/5/');
+        expect(request.headers['Authorization'], 'Token tok-123');
+        return http.Response('', 204);
+      });
 
-        final client = MockClient((request) async {
-          expect(request.method, 'DELETE');
-          expect(request.url.path, '/api/v1/katalog/bookmarks/5/');
-          return http.Response('', 204);
-        });
+      final service = KatalogApiService(
+        sessionClient: createSessionClient(client, authenticated: true),
+      );
 
-        final service = KatalogApiService(
-          baseUrl: baseUrl,
-          client: client,
-          session: session,
-        );
-
-        await service.deleteBookmark(5);
-      },
-    );
+      await service.deleteBookmark(5);
+    });
   });
 }

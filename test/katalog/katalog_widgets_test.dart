@@ -4,23 +4,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/screens/katalog_page.dart';
 import 'package:savebite_mobile/katalog/screens/recipe_detail_page.dart';
 import 'package:savebite_mobile/katalog/screens/saved_recipes_page.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
-import 'package:savebite_mobile/katalog/services/katalog_session.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const baseUrl = 'https://example.test';
 
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   Widget wrapWithApp(Widget home) {
-    return MaterialApp(
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-        useMaterial3: true,
-      ),
-      home: home,
+    return MaterialApp(theme: SaveBiteTheme.build(), home: home);
+  }
+
+  SaveBiteSessionClient createSessionClient(
+    MockClient client, {
+    bool authenticated = false,
+    String username = 'ilham',
+  }) {
+    final sessionClient = SaveBiteSessionClient(
+      baseUrl: baseUrl,
+      httpClient: client,
     );
+    if (authenticated) {
+      sessionClient.setSession(token: 'tok-123', userId: 7, username: username);
+    }
+    return sessionClient;
   }
 
   group('KatalogPage widget tests', () {
@@ -28,7 +44,6 @@ void main() {
       WidgetTester tester,
     ) async {
       var requestCount = 0;
-      final session = KatalogSession();
       final client = MockClient((request) async {
         requestCount += 1;
         return http.Response(
@@ -46,14 +61,13 @@ void main() {
         );
       });
 
-      final apiService = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+      final sessionClient = createSessionClient(client);
+      final apiService = KatalogApiService(sessionClient: sessionClient);
 
       await tester.pumpWidget(
-        wrapWithApp(KatalogPage(apiService: apiService, session: session)),
+        wrapWithApp(
+          KatalogPage(apiService: apiService, sessionClient: sessionClient),
+        ),
       );
 
       await tester.enterText(
@@ -78,98 +92,133 @@ void main() {
       expect(find.text('Cocok dengan 2 bahan'), findsOneWidget);
     });
 
-    testWidgets('prompts login on Simpan when logged out then saves bookmark', (
-      WidgetTester tester,
-    ) async {
-      var bookmarkSaved = false;
-      final session = KatalogSession();
-      final client = MockClient((request) async {
-        if (request.url.path == '/api/v1/katalog/recipes/') {
-          return http.Response(
-            jsonEncode([
-              {
+    testWidgets(
+      'opens global LoginPage on Simpan when logged out then saves bookmark',
+      (WidgetTester tester) async {
+        var bookmarkSaved = false;
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/v1/katalog/recipes/') {
+            return http.Response(
+              jsonEncode([
+                {
+                  'meal_id': '52772',
+                  'name': 'Chicken Alfredo',
+                  'thumbnail': '',
+                  'category': 'Pasta',
+                  'area': 'Italian',
+                },
+              ]),
+              200,
+            );
+          }
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/auth/token/') {
+            return http.Response(
+              jsonEncode({
+                'token': 'tok-login-1',
+                'user_id': 7,
+                'username': 'ilham',
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/katalog/bookmarks/' &&
+              request.method == 'POST') {
+            expect(request.headers['Authorization'], 'Token tok-login-1');
+            bookmarkSaved = true;
+            return http.Response(
+              jsonEncode({
+                'id': 1,
                 'meal_id': '52772',
                 'name': 'Chicken Alfredo',
                 'thumbnail': '',
                 'category': 'Pasta',
                 'area': 'Italian',
-              },
-            ]),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/auth/token/') {
-          return http.Response(jsonEncode({'token': 'token-123'}), 200);
-        }
-        if (request.url.path == '/api/v1/katalog/bookmarks/' &&
-            request.method == 'POST') {
-          bookmarkSaved = true;
-          return http.Response(
-            jsonEncode({
-              'id': 1,
-              'meal_id': '52772',
-              'name': 'Chicken Alfredo',
-              'thumbnail': '',
-              'category': 'Pasta',
-              'area': 'Italian',
-              'note': '',
-            }),
-            201,
-          );
-        }
-        return http.Response('{}', 404);
-      });
+                'note': '',
+              }),
+              201,
+            );
+          }
+          return http.Response('{}', 404);
+        });
 
-      final apiService = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+        final sessionClient = createSessionClient(client);
+        final apiService = KatalogApiService(sessionClient: sessionClient);
 
-      await tester.pumpWidget(
-        wrapWithApp(KatalogPage(apiService: apiService, session: session)),
-      );
+        await tester.pumpWidget(
+          wrapWithApp(
+            KatalogPage(apiService: apiService, sessionClient: sessionClient),
+          ),
+        );
 
-      await tester.tap(find.widgetWithText(ActionChip, 'Pasta'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ActionChip, 'Pasta'));
+        await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.widgetWithText(OutlinedButton, 'Simpan'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Simpan'));
-      await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.widgetWithText(OutlinedButton, 'Simpan'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(OutlinedButton, 'Simpan'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Masuk ke SaveBite'), findsOneWidget);
+        expect(find.byKey(const Key('login_username_field')), findsOneWidget);
+        expect(find.byKey(const Key('login_password_field')), findsOneWidget);
 
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Username'),
-        'ilham',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Password'),
-        'pass123',
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('login_username_field')),
+          'ilham',
+        );
+        await tester.enterText(
+          find.byKey(const Key('login_password_field')),
+          'pass123',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('login_submit_button')),
+        );
+        await tester.tap(find.byKey(const Key('login_submit_button')));
+        await tester.pumpAndSettle();
 
-      expect(bookmarkSaved, isTrue);
-      expect(session.isLoggedIn, isTrue);
-      expect(
-        find.text('Resep "Chicken Alfredo" disimpan ke daftar.'),
-        findsOneWidget,
-      );
-    });
+        expect(bookmarkSaved, isTrue);
+        expect(sessionClient.isAuthenticated, isTrue);
+        expect(
+          find.text('Resep "Chicken Alfredo" disimpan ke daftar.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'shares authenticated state from Provider SaveBiteSessionClient',
+      (WidgetTester tester) async {
+        final sessionClient = createSessionClient(
+          MockClient((_) async => http.Response('{}', 200)),
+          authenticated: true,
+          username: 'geo',
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<SaveBiteSessionClient>.value(
+            value: sessionClient,
+            child: wrapWithApp(const KatalogPage()),
+          ),
+        );
+
+        expect(find.text('Masuk sebagai geo'), findsOneWidget);
+
+        await sessionClient.logout();
+        await tester.pump();
+
+        expect(find.text('Masuk sebagai geo'), findsNothing);
+      },
+    );
   });
 
   group('RecipeDetailPage widget tests', () {
     testWidgets('renders ingredients and instructions and saves bookmark', (
       WidgetTester tester,
     ) async {
-      final session = KatalogSession()
-        ..setSession(token: 'token-123', username: 'ilham');
       final client = MockClient((request) async {
         if (request.url.path == '/api/v1/katalog/recipes/52772/') {
           return http.Response(
@@ -211,18 +260,15 @@ void main() {
         return http.Response('{}', 404);
       });
 
-      final apiService = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+      final sessionClient = createSessionClient(client, authenticated: true);
+      final apiService = KatalogApiService(sessionClient: sessionClient);
 
       await tester.pumpWidget(
         wrapWithApp(
           RecipeDetailPage(
             mealId: '52772',
             apiService: apiService,
-            session: session,
+            sessionClient: sessionClient,
           ),
         ),
       );
@@ -257,8 +303,6 @@ void main() {
 
   group('SavedRecipesPage and EditNotePage widget tests', () {
     testWidgets('edits note and deletes bookmark', (WidgetTester tester) async {
-      final session = KatalogSession()
-        ..setSession(token: 'token-123', username: 'ilham');
       var deleted = false;
       final client = MockClient((request) async {
         if (request.url.path == '/api/v1/katalog/bookmarks/' &&
@@ -302,14 +346,16 @@ void main() {
         return http.Response('{}', 404);
       });
 
-      final apiService = KatalogApiService(
-        baseUrl: baseUrl,
-        client: client,
-        session: session,
-      );
+      final sessionClient = createSessionClient(client, authenticated: true);
+      final apiService = KatalogApiService(sessionClient: sessionClient);
 
       await tester.pumpWidget(
-        wrapWithApp(SavedRecipesPage(apiService: apiService, session: session)),
+        wrapWithApp(
+          SavedRecipesPage(
+            apiService: apiService,
+            sessionClient: sessionClient,
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -341,5 +387,72 @@ void main() {
       expect(find.text('0 resep tersimpan'), findsOneWidget);
       expect(find.text('Belum ada resep tersimpan.'), findsOneWidget);
     });
+
+    testWidgets(
+      'opens global LoginPage when logged out, loads once after login, and clears on logout',
+      (WidgetTester tester) async {
+        var bookmarkGetCount = 0;
+        final client = MockClient((request) async {
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/auth/token/') {
+            return http.Response(
+              jsonEncode({
+                'token': 'tok-saved-1',
+                'user_id': 7,
+                'username': 'ilham',
+              }),
+              200,
+            );
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/api/v1/katalog/bookmarks/') {
+            bookmarkGetCount += 1;
+            return http.Response(jsonEncode([]), 200);
+          }
+          return http.Response('{}', 404);
+        });
+
+        final sessionClient = createSessionClient(client);
+        final apiService = KatalogApiService(sessionClient: sessionClient);
+
+        await tester.pumpWidget(
+          wrapWithApp(
+            SavedRecipesPage(
+              apiService: apiService,
+              sessionClient: sessionClient,
+            ),
+          ),
+        );
+
+        expect(find.text('Login diperlukan'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('login_username_field')), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const Key('login_username_field')),
+          'ilham',
+        );
+        await tester.enterText(
+          find.byKey(const Key('login_password_field')),
+          'pass123',
+        );
+        await tester.ensureVisible(
+          find.byKey(const Key('login_submit_button')),
+        );
+        await tester.tap(find.byKey(const Key('login_submit_button')));
+        await tester.pumpAndSettle();
+
+        expect(bookmarkGetCount, 1);
+        expect(find.text('0 resep tersimpan'), findsOneWidget);
+        expect(find.text('Belum ada resep tersimpan.'), findsOneWidget);
+
+        await sessionClient.logout();
+        await tester.pump();
+
+        expect(find.text('Login diperlukan'), findsOneWidget);
+      },
+    );
   });
 }
