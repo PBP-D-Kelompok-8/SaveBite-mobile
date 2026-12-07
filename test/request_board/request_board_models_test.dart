@@ -3,6 +3,7 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_creation_status.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 
 void main() {
   group('FoodRequest', () {
@@ -245,6 +246,34 @@ void main() {
       expect(sortChoices, ['newest', 'oldest']);
       expect(storedStatusChoices, ['pending', 'offered', 'fulfilled']);
       expect(filterStatusChoices, ['pending', 'offered', 'fulfilled', 'expired']);
+    });
+  });
+
+  group('request_formatters', () {
+    test('formatRequestDateTime pads day, month, hour, and minute in local time',
+        () {
+      final localDt = DateTime(2026, 4, 5, 8, 7);
+      expect(formatRequestDateTime(localDt), '05/04/2026 08:07');
+
+      final utcDt = localDt.toUtc();
+      expect(formatRequestDateTime(utcDt), '05/04/2026 08:07');
+    });
+
+    test('formatRequestExpiresAt returns fallback label for null', () {
+      expect(formatRequestExpiresAt(null), 'Tanpa tenggat');
+      expect(
+        formatRequestExpiresAt(DateTime(2026, 12, 9, 14, 5)),
+        '09/12/2026 14:05',
+      );
+    });
+
+    test('formatRequestQuantity trims trailing zeros and preserves non-numeric',
+        () {
+      expect(formatRequestQuantity('2.00'), '2');
+      expect(formatRequestQuantity('2.50'), '2.5');
+      expect(formatRequestQuantity('2.75'), '2.75');
+      expect(formatRequestQuantity('10'), '10');
+      expect(formatRequestQuantity('secukupnya'), 'secukupnya');
     });
   });
 }
