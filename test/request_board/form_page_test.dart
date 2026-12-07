@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/screens/request_form_page.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 Widget _buildFormTestApp({
   required Widget child,
   Size size = const Size(420, 900),
 }) {
   return MaterialApp(
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      useMaterial3: true,
-    ),
+    theme: SaveBiteTheme.build(),
     home: MediaQuery(
       data: MediaQueryData(size: size),
       child: child,
@@ -23,9 +21,7 @@ void main() {
   testWidgets('Step 1 validation blocks advancing to Step 2', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _buildFormTestApp(child: const RequestFormPage()),
-    );
+    await tester.pumpWidget(_buildFormTestApp(child: const RequestFormPage()));
     await tester.pumpAndSettle();
 
     // Tekan Lanjut tanpa mengisi field wajib.
@@ -44,9 +40,7 @@ void main() {
   testWidgets('Quantity validator rejects invalid decimals and out-of-range', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _buildFormTestApp(child: const RequestFormPage()),
-    );
+    await tester.pumpWidget(_buildFormTestApp(child: const RequestFormPage()));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -127,7 +121,7 @@ void main() {
       // Sudah masuk Langkah 2 & ringkasan terlihat.
       expect(find.text('Ringkasan Permintaan'), findsOneWidget);
 
-      final submitBtn = find.text('Kirim Permintaan');
+      final submitBtn = find.text('Simpan Permintaan');
       await tester.ensureVisible(submitBtn);
       await tester.tap(submitBtn);
       await tester.pumpAndSettle();
@@ -181,7 +175,7 @@ void main() {
       await tester.tap(find.text('Lanjut').first);
       await tester.pumpAndSettle();
 
-      final submitBtn = find.text('Kirim Permintaan');
+      final submitBtn = find.text('Simpan Permintaan');
       await tester.ensureVisible(submitBtn);
       await tester.tap(submitBtn);
       await tester.pumpAndSettle();
@@ -200,8 +194,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final titleFinder =
-          find.widgetWithText(TextFormField, 'Judul Permintaan *');
+      final titleFinder = find.widgetWithText(
+        TextFormField,
+        'Judul Permintaan *',
+      );
 
       // 61 emoji apel = 122 UTF-16 code units, tetapi hanya 61 karakter.
       await tester.enterText(titleFinder, '🍎' * 61);
@@ -243,6 +239,103 @@ void main() {
 
       expect(find.text('Judul maksimal 120 karakter.'), findsOneWidget);
       expect(tester.widget<Stepper>(find.byType(Stepper)).currentStep, 0);
+    },
+  );
+
+  testWidgets(
+    'SummaryCard updates reactively when location text changes in Step 2',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildFormTestApp(child: const RequestFormPage()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Judul Permintaan *'),
+        'Butuh Sayur Segar',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Bahan Makanan *'),
+        'Bayam',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Jumlah *'),
+        '4',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ikat').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lanjut').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belum ditentukan'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Lokasi (Opsional)'),
+        'Tebet, Jakarta Selatan',
+      );
+      await tester.pump();
+
+      expect(find.text('Belum ditentukan'), findsNothing);
+      expect(find.text('Tebet, Jakarta Selatan'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'PopScope prompts discard confirmation when form is dirty and pops on confirm',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RequestFormPage(),
+                      ),
+                    );
+                  },
+                  child: const Text('Buka Form'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Form'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Judul Permintaan *'),
+        'Draf Belum Disimpan',
+      );
+      await tester.pump();
+
+      final cancelBtn = find.text('Batal').first;
+      await tester.ensureVisible(cancelBtn);
+      await tester.tap(cancelBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buang Draf Permintaan?'), findsOneWidget);
+
+      // Pilih Lanjut Mengisi -> tetap di halaman form.
+      await tester.tap(find.text('Lanjut Mengisi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buat Permintaan Bantuan Makanan'), findsOneWidget);
+
+      // Tekan Batal lagi lalu konfirmasi Buang Draf -> kembali ke layar asal.
+      await tester.ensureVisible(cancelBtn);
+      await tester.tap(cancelBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang Draf'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buka Form'), findsOneWidget);
     },
   );
 }

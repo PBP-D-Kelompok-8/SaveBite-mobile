@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
+import 'package:savebite_mobile/request_board/theme/request_board_tokens.dart';
 import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 /// Kartu penawaran bantuan (`RequestOffer`) yang ditampilkan pada halaman
-/// detail bagi pemilik permintaan.
+/// detail bagi pemilik permintaan sesuai Figma (`650:1745`, `650:2215`).
 class OfferCard extends StatelessWidget {
   final RequestOffer offer;
 
@@ -33,47 +36,48 @@ class OfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
-    final selectButtonLabel =
-        hasAnySelectedOffer ? 'Ganti ke Penawar Ini' : 'Pilih Offer';
+    final selectButtonLabel = hasAnySelectedOffer
+        ? 'Ganti ke penawar ini'
+        : 'Pilih penawar';
+    final displayName = offer.offeredBy.displayName.isNotEmpty
+        ? offer.offeredBy.displayName
+        : 'Pengguna #${offer.offeredBy.id}';
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeInOut,
-      decoration: BoxDecoration(
-        color: isSelected
-            ? colorScheme.primaryContainer.withValues(alpha: 0.35)
-            : colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isSelected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(alpha: 0.7),
-          width: isSelected ? 1.6 : 1.0,
-        ),
+      decoration: const BoxDecoration(
+        color: SaveBiteColors.inkLight,
+        borderRadius: RequestBoardRadii.cardBorder,
+        border: Border.fromBorderSide(RequestBoardBorders.cardSide),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.secondaryContainer,
-                  child: Icon(
-                    Icons.volunteer_activism_outlined,
-                    size: 18,
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
                     color: isSelected
-                        ? colorScheme.onPrimary
-                        : colorScheme.onSecondaryContainer,
+                        ? SaveBiteColors.accentDarkGreen
+                        : SaveBiteColors.paper,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: SaveBiteColors.inkDark,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    size: 20,
+                    color: isSelected
+                        ? SaveBiteColors.inkLight
+                        : SaveBiteColors.inkDark,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -82,75 +86,78 @@ class OfferCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        offer.offeredBy.displayName.isNotEmpty
-                            ? offer.offeredBy.displayName
-                            : 'Pengguna #${offer.offeredBy.id}',
+                        displayName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
+                        style: const TextStyle(
+                          color: SaveBiteColors.inkDark,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
+                          height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         'Ditawarkan pada ${formatRequestDateTime(offer.createdAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        style: TextStyle(
+                          color: SaveBiteColors.inkDark.withValues(alpha: 0.72),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
-                if (isSelected) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.check_circle_outline,
-                          size: 14,
-                          color: colorScheme.onPrimary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Terpilih',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ],
             ),
-            if (!isSelected) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: canSelect && !isSubmitting ? onSelect : null,
-                  icon: isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.how_to_reg_outlined, size: 18),
-                  label: Text(selectButtonLabel),
+            const SizedBox(height: 14),
+            if (isSelected)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
                 ),
+                decoration: BoxDecoration(
+                  color: SaveBiteColors.accentGreen,
+                  borderRadius: RequestBoardRadii.controlBorder,
+                  border: Border.all(
+                    color: SaveBiteColors.inkDark,
+                    width: RequestBoardBorders.thickWidth,
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 18,
+                      color: SaveBiteColors.accentDarkGreen,
+                    ),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Penawar terpilih',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: SaveBiteColors.accentDarkGreen,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SaveBiteSolidButton(
+                label: selectButtonLabel,
+                icon: Icons.how_to_reg_outlined,
+                isLoading: isSubmitting,
+                backgroundColor: SaveBiteColors.accentDarkGreen,
+                foregroundColor: SaveBiteColors.inkLight,
+                onPressed: canSelect && !isSubmitting ? onSelect : null,
               ),
-            ],
           ],
         ),
       ),

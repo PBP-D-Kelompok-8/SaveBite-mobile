@@ -7,13 +7,7 @@ import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// State utama halaman daftar Request Board.
-enum RequestBoardStatus {
-  initial,
-  loading,
-  success,
-  error,
-  offlineCached,
-}
+enum RequestBoardStatus { initial, loading, success, error, offlineCached }
 
 /// Provider (`ChangeNotifier`) untuk mengelola state daftar Request Board,
 /// filter/pencarian, paginasi, cache offline halaman 1 publik, serta
@@ -64,8 +58,7 @@ class RequestBoardProvider extends ChangeNotifier {
   int get totalCount => _totalCount;
   bool get isLoading => _boardStatus == RequestBoardStatus.loading;
   bool get isLoadingMore => _isLoadingMore;
-  bool get isOfflineCached =>
-      _boardStatus == RequestBoardStatus.offlineCached;
+  bool get isOfflineCached => _boardStatus == RequestBoardStatus.offlineCached;
   bool get hasError => _boardStatus == RequestBoardStatus.error;
   String? get errorMessage => _errorMessage;
   bool get isForbiddenError => _isForbiddenError;
@@ -259,8 +252,7 @@ class RequestBoardProvider extends ChangeNotifier {
 
   Future<void> setSearchQuery(String query) {
     final trimmed = query.trim();
-    final bounded =
-        trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
+    final bounded = trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
     if (bounded == _query) return Future.value();
     _query = bounded;
     return loadRequests(showLoading: true, clearExisting: true);
@@ -287,6 +279,33 @@ class RequestBoardProvider extends ChangeNotifier {
     return loadRequests(showLoading: true, clearExisting: true);
   }
 
+  /// Menerapkan kombinasi pencarian, status, kepemilikan, dan urutan sekaligus
+  /// dalam satu permintaan jaringan (dipakai oleh Modal Bottom Sheet Filter).
+  Future<void> applyFilters({
+    required String query,
+    required String? status,
+    required bool mineOnly,
+    required String sort,
+  }) {
+    final trimmed = query.trim();
+    final bounded = trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
+    final effectiveMine = isAuthenticated && mineOnly;
+    final effectiveSort = sortChoices.contains(sort) ? sort : sortChoices.first;
+
+    if (bounded == _query &&
+        status == _selectedStatus &&
+        effectiveMine == _mineOnly &&
+        effectiveSort == _selectedSort) {
+      return Future.value();
+    }
+
+    _query = bounded;
+    _selectedStatus = status;
+    _mineOnly = effectiveMine;
+    _selectedSort = effectiveSort;
+    return loadRequests(showLoading: true, clearExisting: true);
+  }
+
   Future<void> resetFilters() {
     _query = '';
     _selectedStatus = null;
@@ -309,7 +328,8 @@ class RequestBoardProvider extends ChangeNotifier {
     }
     final trimmedQuery = _query.trim().toLowerCase();
     if (trimmedQuery.isNotEmpty) {
-      final matchesQuery = request.title.toLowerCase().contains(trimmedQuery) ||
+      final matchesQuery =
+          request.title.toLowerCase().contains(trimmedQuery) ||
           request.foodItem.toLowerCase().contains(trimmedQuery) ||
           request.location.toLowerCase().contains(trimmedQuery);
       if (!matchesQuery) return false;
@@ -417,8 +437,5 @@ class _CachedBoardData {
   final List<FoodRequest> items;
   final DateTime? cachedAt;
 
-  const _CachedBoardData({
-    required this.items,
-    required this.cachedAt,
-  });
+  const _CachedBoardData({required this.items, required this.cachedAt});
 }
