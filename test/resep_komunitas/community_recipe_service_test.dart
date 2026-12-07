@@ -8,7 +8,10 @@ import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Map<String, dynamic> recipeJson({int id = 1, String title = 'Nasi Goreng Sisa'}) {
+Map<String, dynamic> recipeJson({
+  int id = 1,
+  String title = 'Nasi Goreng Sisa',
+}) {
   return {
     'id': id,
     'author': 'alice',
@@ -57,7 +60,10 @@ void main() {
         expect(request.url.queryParameters, isEmpty);
         expect(request.headers['Authorization'], 'Token tok-123');
         return http.Response(
-          jsonEncode([recipeJson(), recipeJson(id: 2, title: 'Tumis Kangkung')]),
+          jsonEncode([
+            recipeJson(),
+            recipeJson(id: 2, title: 'Tumis Kangkung'),
+          ]),
           200,
         );
       });
@@ -85,7 +91,10 @@ void main() {
     test('mendukung respons terpaginasi (results)', () async {
       final mock = MockClient((request) async {
         return http.Response(
-          jsonEncode({'count': 1, 'results': [recipeJson()]}),
+          jsonEncode({
+            'count': 1,
+            'results': [recipeJson()],
+          }),
           200,
         );
       });
@@ -260,8 +269,7 @@ void main() {
       final mock = MockClient((request) async {
         return http.Response(
           jsonEncode({
-            'detail':
-                'Kamu hanya boleh mengubah atau menghapus resep milikmu sendiri.',
+            'detail': 'Kamu hanya boleh mengubah atau menghapus resep milikmu sendiri.',
           }),
           403,
         );
@@ -278,26 +286,31 @@ void main() {
       );
     });
 
-    test('401 pada aksi tulis menghapus sesi dan memberi pesan login ulang',
-        () async {
-      final mock = MockClient((request) async {
-        return http.Response(jsonEncode({'detail': 'Invalid or expired token.'}), 401);
-      });
-      final session = buildSession(mock);
-      final service = CommunityRecipeService(sessionClient: session);
+    test(
+      '401 pada aksi tulis menghapus sesi dan memberi pesan login ulang',
+      () async {
+        final mock = MockClient((request) async {
+          return http.Response(
+            jsonEncode({'detail': 'Invalid or expired token.'}),
+            401,
+          );
+        });
+        final session = buildSession(mock);
+        final service = CommunityRecipeService(sessionClient: session);
 
-      await expectLater(
-        service.createRecipe(_draft),
-        throwsA(
-          isA<CommunityRecipeException>().having(
-            (e) => e.isUnauthorized,
-            'isUnauthorized',
-            isTrue,
+        await expectLater(
+          service.createRecipe(_draft),
+          throwsA(
+            isA<CommunityRecipeException>().having(
+              (e) => e.isUnauthorized,
+              'isUnauthorized',
+              isTrue,
+            ),
           ),
-        ),
-      );
-      expect(session.isAuthenticated, isFalse);
-    });
+        );
+        expect(session.isAuthenticated, isFalse);
+      },
+    );
 
     test('404 memberi pesan resep tidak ditemukan', () async {
       final mock = MockClient((request) async {
@@ -328,7 +341,11 @@ void main() {
         throwsA(
           isA<CommunityRecipeException>()
               .having((e) => e.statusCode, 'statusCode', 500)
-              .having((e) => e.message, 'message', isNot(contains('Traceback'))),
+              .having(
+                (e) => e.message,
+                'message',
+                isNot(contains('Traceback')),
+              ),
         ),
       );
     });

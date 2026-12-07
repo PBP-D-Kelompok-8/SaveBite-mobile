@@ -22,9 +22,8 @@ bool isRecipeOwner(SaveBiteSessionClient session, CommunityRecipe recipe) {
 Future<bool> ensureLoggedIn(BuildContext context) async {
   final session = context.read<SaveBiteSessionClient>();
   if (session.isAuthenticated) return true;
-  await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => const LoginPage()),
-  );
+  await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(builder: (_) => const LoginPage()));
   return session.isAuthenticated;
 }
 

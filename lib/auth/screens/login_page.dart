@@ -81,9 +81,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _openRegister() async {
-    final registered = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const RegisterPage()),
-    );
+    final registered = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const RegisterPage()));
     if (registered == true && mounted) {
       Navigator.of(context).pop(true);
     }
@@ -147,8 +146,9 @@ class _LoginPageState extends State<LoginPage> {
                                         padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
                                           color: SaveBiteColors.errorContainer,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           border: Border.all(
                                             color: SaveBiteColors.error,
                                             width: 1.5,
@@ -294,8 +294,9 @@ class _LoginPageState extends State<LoginPage> {
                                           key: const Key(
                                             'login_to_register_button',
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
                                           onTap: _isSubmitting
                                               ? null
                                               : _openRegister,

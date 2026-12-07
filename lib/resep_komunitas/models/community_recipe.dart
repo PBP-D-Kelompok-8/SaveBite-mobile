@@ -41,13 +41,13 @@ class CommunityRecipe {
   /// Hanya field yang boleh ditulis klien. `id`, `author`, dan `last_edited`
   /// read-only di serializer Django sehingga tidak ikut dikirim.
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'main_ingred': mainIngred,
-        'image_url': imageUrl,
-        'description': description,
-        'ingredients': ingredients,
-        'steps': steps,
-      };
+    'title': title,
+    'main_ingred': mainIngred,
+    'image_url': imageUrl,
+    'description': description,
+    'ingredients': ingredients,
+    'steps': steps,
+  };
 
   /// Bahan-bahan dipecah per baris (satu bahan per baris di Django).
   List<String> get ingredientLines => ingredients

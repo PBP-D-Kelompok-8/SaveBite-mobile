@@ -167,8 +167,9 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                         for (final e in _units.entries)
                           DropdownMenuItem(value: e.key, child: Text(e.value)),
                       ],
-                      onChanged:
-                          _saving ? null : (v) => setState(() => _unit = v!),
+                      onChanged: _saving
+                          ? null
+                          : (v) => setState(() => _unit = v!),
                     ),
                   ),
                 ],
@@ -184,8 +185,7 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                   for (final e in _statuses.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
-                onChanged:
-                    _saving ? null : (v) => setState(() => _status = v!),
+                onChanged: _saving ? null : (v) => setState(() => _status = v!),
               ),
               const SizedBox(height: 16),
               TextFormField(

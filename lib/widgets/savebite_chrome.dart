@@ -14,11 +14,7 @@ import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 /// Logo resmi SaveBite yang diekspor dari Figma Design System.
 class SaveBiteLogo extends StatelessWidget {
-  const SaveBiteLogo({
-    super.key,
-    this.width = 133.313,
-    this.height = 28.097,
-  });
+  const SaveBiteLogo({super.key, this.width = 133.313, this.height = 28.097});
 
   final double width;
   final double height;
@@ -123,10 +119,7 @@ class SaveBiteGradientButton extends StatelessWidget {
 
 /// Navbar atas + dropdown menu mobile sesuai komponen `Navbar` (`37:419`) di Figma.
 class SaveBiteNavbar extends StatefulWidget {
-  const SaveBiteNavbar({
-    super.key,
-    this.activeRoute,
-  });
+  const SaveBiteNavbar({super.key, this.activeRoute});
 
   /// Identifier halaman aktif (`home`, `planner`, `resep`, `komunitas`, `request`, `jurnal`, `login`, `register`).
   final String? activeRoute;
@@ -313,9 +306,7 @@ class _SaveBiteNavbarState extends State<SaveBiteNavbar> {
                           setState(() => _isExpanded = false);
                           await session.logout();
                           messenger?.showSnackBar(
-                            const SnackBar(
-                              content: Text('Kamu telah keluar.'),
-                            ),
+                            const SnackBar(content: Text('Kamu telah keluar.')),
                           );
                         },
                         style: OutlinedButton.styleFrom(
@@ -343,9 +334,9 @@ class _SaveBiteNavbarState extends State<SaveBiteNavbar> {
                         onPressed: widget.activeRoute == 'login'
                             ? () => setState(() => _isExpanded = false)
                             : () => _navigateTo(
-                                  const LoginPage(),
-                                  replace: false,
-                                ),
+                                const LoginPage(),
+                                replace: false,
+                              ),
                         style: FilledButton.styleFrom(
                           backgroundColor: SaveBiteColors.accentBlue,
                           foregroundColor: SaveBiteColors.inkLight,
@@ -368,9 +359,9 @@ class _SaveBiteNavbarState extends State<SaveBiteNavbar> {
                         onPressed: widget.activeRoute == 'register'
                             ? () => setState(() => _isExpanded = false)
                             : () => _navigateTo(
-                                  const RegisterPage(),
-                                  replace: false,
-                                ),
+                                const RegisterPage(),
+                                replace: false,
+                              ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: SaveBiteColors.inkLight,
                           side: const BorderSide(

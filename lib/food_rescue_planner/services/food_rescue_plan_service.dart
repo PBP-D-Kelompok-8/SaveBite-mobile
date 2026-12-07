@@ -143,8 +143,7 @@ class FoodRescuePlanService {
 
     if (decoded is List) {
       results = decoded;
-    } else if (decoded is Map<String, dynamic> &&
-        decoded['results'] is List) {
+    } else if (decoded is Map<String, dynamic> && decoded['results'] is List) {
       results = decoded['results'];
     } else {
       throw FoodRescuePlanException(
@@ -155,9 +154,8 @@ class FoodRescuePlanService {
 
     return results
         .map(
-          (item) => FoodRescuePlan.fromJson(
-            Map<String, dynamic>.from(item as Map),
-          ),
+          (item) =>
+              FoodRescuePlan.fromJson(Map<String, dynamic>.from(item as Map)),
         )
         .toList();
   }
@@ -192,15 +190,8 @@ class FoodRescuePlanService {
   }
 
   /// UPDATE sebagian: mengubah rescue plan.
-  Future<FoodRescuePlan> updatePlan(
-    int id,
-    Map<String, dynamic> data,
-  ) async {
-    final response = await _send(
-      'PATCH',
-      Uri.parse('$_api$id/'),
-      body: data,
-    );
+  Future<FoodRescuePlan> updatePlan(int id, Map<String, dynamic> data) async {
+    final response = await _send('PATCH', Uri.parse('$_api$id/'), body: data);
 
     if (response.statusCode != 200) throw _error(response);
 
@@ -209,10 +200,7 @@ class FoodRescuePlanService {
 
   /// DELETE: menghapus rescue plan.
   Future<void> deletePlan(int id) async {
-    final response = await _send(
-      'DELETE',
-      Uri.parse('$_api$id/'),
-    );
+    final response = await _send('DELETE', Uri.parse('$_api$id/'));
 
     if (response.statusCode != 204 && response.statusCode != 200) {
       throw _error(response);
