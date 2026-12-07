@@ -171,7 +171,7 @@ Widget _buildTestApp({
 }
 
 void main() {
-  testWidgets('Mobile layout (< 600px) uses ListView without overflow', (
+  testWidgets('Mobile layout (< 600px) uses SliverList without overflow', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -182,7 +182,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(size: const Size(360, 800)));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ListView), findsOneWidget);
+    expect(find.byType(SliverList), findsOneWidget);
     expect(find.byType(SliverGrid), findsNothing);
     expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -733,7 +733,7 @@ void main() {
   );
 
   testWidgets(
-    'Adaptive textScale (1.5x) renders without overflow on 320px and falls back to ListView on 600px',
+    'Adaptive textScale (1.5x) renders without overflow on 320px and falls back to SliverList on 600px',
     (WidgetTester tester) async {
       for (final width in [320.0, 600.0]) {
         tester.view.physicalSize = Size(width, 900);
@@ -758,7 +758,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(ListView), findsOneWidget);
+        expect(find.byType(SliverList), findsOneWidget);
         expect(find.byType(SliverGrid), findsNothing);
         expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -885,6 +885,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Semua status · Terlama'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Header and filter bar scroll away cleanly instead of staying sticky',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(375, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_buildTestApp(size: const Size(375, 700)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food Rescue Request Board'), findsOneWidget);
+      expect(find.text('Semua status · Terbaru'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food Rescue Request Board'), findsNothing);
+      expect(find.text('Semua status · Terbaru'), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 }

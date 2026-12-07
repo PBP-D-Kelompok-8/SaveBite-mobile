@@ -10,7 +10,6 @@ import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
 import 'package:savebite_mobile/request_board/widgets/request_card.dart';
 import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
-import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 
 /// Exception penanda bahwa backend menutup penawaran baru (`409 offers_closed`)
 /// saat pengguna mencoba menawarkan bantuan.
@@ -966,22 +965,11 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: SaveBiteColors.primaryButtonGradient,
-                borderRadius: RequestBoardRadii.controlBorder,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SaveBiteGradientButton(
-                  label: 'Masuk untuk Menawarkan Bantuan',
-                  fontSize: 15,
-                  onPressed: _openLogin,
-                ),
-              ),
-            ),
+          SaveBiteBoardGradientButton(
+            label: 'Masuk untuk Menawarkan Bantuan',
+            icon: Icons.login_rounded,
+            fontSize: 15,
+            onPressed: _openLogin,
           ),
         ],
       ),

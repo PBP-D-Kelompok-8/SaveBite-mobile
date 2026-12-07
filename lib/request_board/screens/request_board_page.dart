@@ -11,7 +11,6 @@ import 'package:savebite_mobile/request_board/widgets/request_filter_bar.dart';
 import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
-import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 
 /// Halaman utama daftar permintaan bahan makanan pada modul Request Board.
 class RequestBoardPage extends StatefulWidget {
@@ -243,42 +242,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                         ? () => _openLogin(board)
                         : null,
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                  child: _BoardHeaderSection(
-                    isAuthenticated: board.isAuthenticated,
-                    onCreatePressed: () => _openCreateForm(board),
-                    onLoginPressed: () => _openLogin(board),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: RequestFilterBar(
-                    initialQuery: board.query,
-                    resetVersion: board.filterResetVersion,
-                    selectedStatus: board.selectedStatus,
-                    mineOnly: board.mineOnly,
-                    isAuthenticated: board.isAuthenticated,
-                    selectedSort: board.selectedSort,
-                    onSearchChanged: board.setSearchQuery,
-                    onStatusChanged: board.setStatusFilter,
-                    onMineChanged: board.setMineOnly,
-                    onSortChanged: board.setSort,
-                    onApplyFilters: (values) => board.applyFilters(
-                      query: values.query,
-                      status: values.status,
-                      mineOnly: values.mineOnly,
-                      sort: values.sort,
-                    ),
-                    onResetFilters: board.resetFilters,
-                  ),
-                ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: _buildBodyState(context, board),
-                  ),
-                ),
+                Expanded(child: _buildScrollableBody(context, board)),
               ],
             ),
           );
@@ -287,42 +251,14 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
     );
   }
 
-  Widget _buildBodyState(BuildContext context, RequestBoardProvider board) {
-    if (board.isLoading && board.requests.isEmpty) {
-      return const Center(
-        key: ValueKey('loading'),
-        child: CircularProgressIndicator(color: SaveBiteColors.accentDarkGreen),
-      );
-    }
-
-    if (board.hasError && board.requests.isEmpty) {
-      return _ErrorBoardState(
-        key: const ValueKey('error'),
-        message: board.errorMessage ?? 'Gagal memuat daftar permintaan.',
-        isForbidden: board.isForbiddenError,
-        onRetry: board.refresh,
-        onLogin: () => _openLogin(board),
-      );
-    }
-
+  Widget _buildScrollableBody(
+    BuildContext context,
+    RequestBoardProvider board,
+  ) {
     final requests = board.requests;
-    if (requests.isEmpty) {
-      return RefreshIndicator(
-        key: const ValueKey('empty'),
-        color: SaveBiteColors.accentDarkGreen,
-        backgroundColor: SaveBiteColors.inkLight,
-        onRefresh: board.refresh,
-        child: _EmptyBoardState(
-          hasActiveFilter: board.hasActiveFilter,
-          onResetFilters: board.resetFilters,
-        ),
-      );
-    }
-
     final hasFooter = board.hasNextPage || board.isLoadingMore;
 
     return RefreshIndicator(
-      key: const ValueKey('list'),
       color: SaveBiteColors.accentDarkGreen,
       backgroundColor: SaveBiteColors.inkLight,
       onRefresh: board.refresh,
@@ -332,80 +268,145 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
           final useSingleColumn =
               constraints.maxWidth < 600 ||
               (constraints.maxWidth < 840 && textScale > 1.2);
-
-          if (useSingleColumn) {
-            return ListView.builder(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-              itemCount: requests.length + 1 + (hasFooter ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: _BoardListSubheading(),
-                  );
-                }
-
-                final requestIndex = index - 1;
-                if (requestIndex >= requests.length) {
-                  return _PaginationFooter(
-                    isLoadingMore: board.isLoadingMore,
-                    onLoadMore: board.loadNextPage,
-                  );
-                }
-
-                final request = requests[requestIndex];
-                final isOwner =
-                    board.currentUserId != null &&
-                    request.owner.id == board.currentUserId;
-
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: RequestCard(
-                    request: request,
-                    isOwnedByCurrentUser: isOwner,
-                    onTap: () => _openRequestDetail(board, request),
-                  ),
-                );
-              },
-            );
-          }
-
           final gridCardExtent =
               396.0 + (textScale > 1.0 ? (textScale - 1.0) * 190.0 : 0.0);
 
-          return CustomScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
+          final slivers = <Widget>[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              sliver: SliverToBoxAdapter(
+                child: _BoardHeaderSection(
+                  isAuthenticated: board.isAuthenticated,
+                  onCreatePressed: () => _openCreateForm(board),
+                  onLoginPressed: () => _openLogin(board),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              sliver: SliverToBoxAdapter(
+                child: RequestFilterBar(
+                  initialQuery: board.query,
+                  resetVersion: board.filterResetVersion,
+                  selectedStatus: board.selectedStatus,
+                  mineOnly: board.mineOnly,
+                  isAuthenticated: board.isAuthenticated,
+                  selectedSort: board.selectedSort,
+                  onSearchChanged: board.setSearchQuery,
+                  onStatusChanged: board.setStatusFilter,
+                  onMineChanged: board.setMineOnly,
+                  onSortChanged: board.setSort,
+                  onApplyFilters: (values) => board.applyFilters(
+                    query: values.query,
+                    status: values.status,
+                    mineOnly: values.mineOnly,
+                    sort: values.sort,
+                  ),
+                  onResetFilters: board.resetFilters,
+                ),
+              ),
+            ),
+          ];
+
+          if (board.isLoading && requests.isEmpty) {
+            slivers.add(
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  key: ValueKey('loading'),
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: CircularProgressIndicator(
+                      color: SaveBiteColors.accentDarkGreen,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          } else if (board.hasError && requests.isEmpty) {
+            slivers.add(
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _ErrorBoardState(
+                  key: const ValueKey('error'),
+                  message:
+                      board.errorMessage ?? 'Gagal memuat daftar permintaan.',
+                  isForbidden: board.isForbiddenError,
+                  onRetry: board.refresh,
+                  onLogin: () => _openLogin(board),
+                ),
+              ),
+            );
+          } else if (requests.isEmpty) {
+            slivers.add(
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _EmptyBoardState(
+                  key: const ValueKey('empty'),
+                  hasActiveFilter: board.hasActiveFilter,
+                  onResetFilters: board.resetFilters,
+                ),
+              ),
+            );
+          } else {
+            slivers.add(
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
                 sliver: SliverToBoxAdapter(child: _BoardListSubheading()),
               ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, hasFooter ? 12 : 28),
-                sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final request = requests[index];
-                    final isOwner =
-                        board.currentUserId != null &&
-                        request.owner.id == board.currentUserId;
-                    return RequestCard(
-                      request: request,
-                      isOwnedByCurrentUser: isOwner,
-                      onTap: () => _openRequestDetail(board, request),
-                    );
-                  }, childCount: requests.length),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
-                    mainAxisExtent: gridCardExtent,
+            );
+
+            if (useSingleColumn) {
+              slivers.add(
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, hasFooter ? 12 : 28),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final request = requests[index];
+                      final isOwner =
+                          board.currentUserId != null &&
+                          request.owner.id == board.currentUserId;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: RequestCard(
+                          request: request,
+                          isOwnedByCurrentUser: isOwner,
+                          onTap: () => _openRequestDetail(board, request),
+                        ),
+                      );
+                    }, childCount: requests.length),
                   ),
                 ),
-              ),
-              if (hasFooter)
+              );
+            } else {
+              slivers.add(
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, hasFooter ? 12 : 28),
+                  sliver: SliverGrid(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final request = requests[index];
+                      final isOwner =
+                          board.currentUserId != null &&
+                          request.owner.id == board.currentUserId;
+                      return RequestCard(
+                        request: request,
+                        isOwnedByCurrentUser: isOwner,
+                        onTap: () => _openRequestDetail(board, request),
+                      );
+                    }, childCount: requests.length),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                      mainAxisExtent: gridCardExtent,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            if (hasFooter) {
+              slivers.add(
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   sliver: SliverToBoxAdapter(
@@ -415,7 +416,14 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                     ),
                   ),
                 ),
-            ],
+              );
+            }
+          }
+
+          return CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: slivers,
           );
         },
       ),
@@ -466,22 +474,11 @@ class _BoardHeaderSection extends StatelessWidget {
             onPressed: onCreatePressed,
           )
         else
-          SizedBox(
-            width: double.infinity,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: SaveBiteColors.primaryButtonGradient,
-                borderRadius: RequestBoardRadii.controlBorder,
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SaveBiteGradientButton(
-                  label: 'Masuk untuk Buat Permintaan',
-                  fontSize: 15,
-                  onPressed: onLoginPressed,
-                ),
-              ),
-            ),
+          SaveBiteBoardGradientButton(
+            label: 'Masuk untuk Buat Permintaan',
+            icon: Icons.login_rounded,
+            fontSize: 15,
+            onPressed: onLoginPressed,
           ),
       ],
     );
@@ -621,7 +618,7 @@ class _ErrorBoardState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: SingleChildScrollView(
+      child: Padding(
         padding: const EdgeInsets.all(20),
         child: Container(
           width: double.infinity,
@@ -697,78 +694,69 @@ class _EmptyBoardState extends StatelessWidget {
   final Future<void> Function() onResetFilters;
 
   const _EmptyBoardState({
+    super.key,
     required this.hasActiveFilter,
     required this.onResetFilters,
   });
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
-                    color: SaveBiteColors.inkLight,
-                    borderRadius: RequestBoardRadii.cardBorder,
-                    border: Border.fromBorderSide(RequestBoardBorders.cardSide),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.inbox_outlined,
-                        size: 52,
-                        color: SaveBiteColors.line,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        hasActiveFilter
-                            ? 'Tidak ada permintaan yang cocok'
-                            : 'Belum ada permintaan bahan makanan',
-                        style: const TextStyle(
-                          color: SaveBiteColors.inkDark,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        hasActiveFilter
-                            ? 'Coba ubah kata kunci pencarian atau filter status.'
-                            : 'Permintaan bahan makanan yang dibuat komunitas akan muncul di sini.',
-                        style: TextStyle(
-                          color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
-                          fontSize: 14,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (hasActiveFilter) ...[
-                        const SizedBox(height: 18),
-                        SaveBiteOutlinedButton(
-                          label: 'Reset Filter',
-                          icon: Icons.filter_alt_off_outlined,
-                          onPressed: onResetFilters,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 460),
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: SaveBiteColors.inkLight,
+            borderRadius: RequestBoardRadii.cardBorder,
+            border: Border.fromBorderSide(RequestBoardBorders.cardSide),
           ),
-        );
-      },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.inbox_outlined,
+                size: 52,
+                color: SaveBiteColors.line,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                hasActiveFilter
+                    ? 'Tidak ada permintaan yang cocok'
+                    : 'Belum ada permintaan bahan makanan',
+                style: const TextStyle(
+                  color: SaveBiteColors.inkDark,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasActiveFilter
+                    ? 'Coba ubah kata kunci pencarian atau filter status.'
+                    : 'Permintaan bahan makanan yang dibuat komunitas akan muncul di sini.',
+                style: TextStyle(
+                  color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (hasActiveFilter) ...[
+                const SizedBox(height: 18),
+                SaveBiteOutlinedButton(
+                  label: 'Reset Filter',
+                  icon: Icons.filter_alt_off_outlined,
+                  onPressed: onResetFilters,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
