@@ -1,50 +1,34 @@
-
 import 'package:flutter/material.dart';
-import '../model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
 
 class RecipeCard extends StatelessWidget {
-  final CommunityRecipe recipe;
-
-  // Authentication information
-  final bool isLoggedIn;
-  final int? currentUserId;
-
-  // Button callbacks
-  final VoidCallback onDetail;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
-
   const RecipeCard({
     super.key,
     required this.recipe,
-    required this.isLoggedIn,
-    required this.currentUserId,
+    required this.isOwner,
     required this.onDetail,
     this.onEdit,
     this.onDelete,
   });
 
+  final CommunityRecipe recipe;
+
+  /// Edit dan hapus hanya muncul untuk penulis resep.
+  final bool isOwner;
+  final VoidCallback onDetail;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+
   @override
   Widget build(BuildContext context) {
-    // Check whether the logged-in user owns this recipe.
-    final bool isOwner =
-        isLoggedIn &&
-        currentUserId != null;
-        // && recipe.author == currentUserId;
-
     return Card(
       color: const Color(0xFFF5F5BD),
       elevation: 2,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Column(
-        
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Recipe image
           Expanded(
             flex: 5,
             child: recipe.imageUrl.isNotEmpty
@@ -52,14 +36,11 @@ class RecipeCard extends StatelessWidget {
                     recipe.imageUrl,
                     width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return _buildImagePlaceholder();
-                    },
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildImagePlaceholder(),
                   )
                 : _buildImagePlaceholder(),
           ),
-
-          // Recipe information
           Expanded(
             flex: 7,
             child: Padding(
@@ -67,7 +48,6 @@ class RecipeCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Recipe title
                   Text(
                     recipe.title,
                     maxLines: 1,
@@ -78,24 +58,36 @@ class RecipeCard extends StatelessWidget {
                       color: Color(0xFF263B1D),
                     ),
                   ),
-
                   const SizedBox(height: 4),
-
-                  // Main ingredient and author
                   Row(
-                    spacing: 4,
                     children: [
-                      Icon(Icons.account_circle_rounded, size: 12,),
-                      Text(recipe.author, style: TextStyle(fontSize: 12),),
-                      Text("|"),
-                      Icon(Icons.local_grocery_store_rounded, size: 12,),
-                      Text(recipe.mainIngred, style: TextStyle(fontSize: 12),),
+                      const Icon(Icons.account_circle_rounded, size: 12),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          recipe.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Text('|', style: TextStyle(fontSize: 12)),
+                      ),
+                      const Icon(Icons.local_grocery_store_rounded, size: 12),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          recipe.mainIngred,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
                     ],
                   ),
-                  
                   const SizedBox(height: 2),
-
-                  // Recipe description
                   Expanded(
                     child: Text(
                       recipe.description,
@@ -107,29 +99,22 @@ class RecipeCard extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 4),
-
-                  // Action buttons
                   Row(
                     children: [
-                      // Detail button is available to everyone.
                       Expanded(
                         child: SizedBox(
                           height: 30,
                           child: ElevatedButton.icon(
+                            key: Key('recipe_detail_${recipe.id}'),
                             onPressed: onDetail,
-                            icon: const Icon(
-                              Icons.menu_book,
-                              size: 13,
-                            ),
+                            icon: const Icon(Icons.menu_book, size: 13),
                             label: const Text(
-                              'Lihat Detail',
-                              style: TextStyle(fontSize: 10),
+                              'Detail',
+                              style: TextStyle(fontSize: 11),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  const Color(0xFF263B1D),
+                              backgroundColor: const Color(0xFF263B1D),
                               foregroundColor: Colors.white,
                               padding: EdgeInsets.zero,
                               elevation: 0,
@@ -137,19 +122,16 @@ class RecipeCard extends StatelessWidget {
                           ),
                         ),
                       ),
-
-                      // Edit and Delete are only visible to the owner.
                       if (isOwner) ...[
                         const SizedBox(width: 5),
-
                         _buildActionButton(
+                          key: Key('recipe_edit_${recipe.id}'),
                           icon: Icons.edit,
                           onPressed: onEdit,
                         ),
-
                         const SizedBox(width: 4),
-
                         _buildActionButton(
+                          key: Key('recipe_delete_${recipe.id}'),
                           icon: Icons.delete,
                           onPressed: onDelete,
                         ),
@@ -165,23 +147,18 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  // Placeholder when recipe has no image.
   Widget _buildImagePlaceholder() {
     return Container(
       width: double.infinity,
       color: const Color(0xFFB71C1C),
       child: const Center(
-        child: Icon(
-          Icons.restaurant,
-          color: Colors.white,
-          size: 35,
-        ),
+        child: Icon(Icons.restaurant, color: Colors.white, size: 35),
       ),
     );
   }
 
-  // Reusable button for Edit and Delete.
   Widget _buildActionButton({
+    required Key key,
     required IconData icon,
     required VoidCallback? onPressed,
   }) {
@@ -189,6 +166,7 @@ class RecipeCard extends StatelessWidget {
       width: 30,
       height: 27,
       child: IconButton(
+        key: key,
         onPressed: onPressed,
         icon: Icon(icon, size: 14),
         padding: EdgeInsets.zero,
