@@ -80,32 +80,20 @@ void main() {
       expect(customClient.baseUrl, 'http://127.0.0.1:8000');
     });
 
-    test('login extracts CSRF token, posts form, and stores session cookies',
+    test('login posts JSON to /api/v1/auth/token/ and stores token and identity',
         () async {
       late http.Request capturedPost;
 
       final mockHttp = MockClient((request) async {
-        if (request.method == 'GET' && request.url.path == '/login/') {
-          return http.Response(
-            '<form><input type="hidden" name="csrfmiddlewaretoken" value="hidden-csrf-123"></form>',
-            200,
-            headers: {
-              'set-cookie':
-                  'csrftoken=cookie-csrf-456; expires=Mon, 22 Nov 2027 01:22:38 GMT; Path=/',
-            },
-          );
-        }
-
-        if (request.method == 'POST' && request.url.path == '/login/') {
+        if (request.method == 'POST' && request.url.path == '/api/v1/auth/token/') {
           capturedPost = request;
           return http.Response(
-            '',
-            302,
-            headers: {
-              'location': '/',
-              'set-cookie':
-                  'csrftoken=rotated-csrf-789; Path=/, sessionid=sess-abc-999; HttpOnly; Path=/',
-            },
+            jsonEncode({
+              'token': 'signed-tok-999',
+              'user_id': 7,
+              'username': 'owner1',
+            }),
+            200,
           );
         }
 
@@ -120,33 +108,26 @@ void main() {
       await session.login(
         username: 'owner1',
         password: 'secret',
-        userId: 7,
       );
 
       expect(session.isAuthenticated, isTrue);
-      expect(session.sessionId, 'sess-abc-999');
-      expect(session.csrfToken, 'rotated-csrf-789');
+      expect(session.token, 'signed-tok-999');
       expect(session.currentUserId, 7);
       expect(session.currentUsername, 'owner1');
 
-      expect(capturedPost.headers['X-CSRFToken'], 'cookie-csrf-456');
-      expect(
-        capturedPost.bodyFields['csrfmiddlewaretoken'],
-        'hidden-csrf-123',
-      );
-      expect(capturedPost.bodyFields['username'], 'owner1');
-      expect(capturedPost.bodyFields['password'], 'secret');
+      final body = jsonDecode(capturedPost.body) as Map<String, dynamic>;
+      expect(body['username'], 'owner1');
+      expect(body['password'], 'secret');
+      expect(capturedPost.headers['Authorization'], isNull);
     });
 
-    test('login throws SaveBiteAuthException when credentials rejected (200)',
+    test('login throws SaveBiteAuthException when credentials rejected (400)',
         () async {
       final mockHttp = MockClient((request) async {
-        if (request.method == 'GET') {
-          return http.Response('<form></form>', 200, headers: {
-            'set-cookie': 'csrftoken=csrf-1; Path=/',
-          });
-        }
-        return http.Response('<form>Invalid login</form>', 200);
+        return http.Response(
+          jsonEncode({'detail': 'Username atau password salah.'}),
+          400,
+        );
       });
 
       final session = SaveBiteSessionClient(
@@ -154,40 +135,30 @@ void main() {
         httpClient: mockHttp,
       );
 
-      expect(
+      await expectLater(
         () => session.login(username: 'bad', password: 'wrong'),
         throwsA(isA<SaveBiteAuthException>()),
       );
       expect(session.isAuthenticated, isFalse);
     });
 
-    test('logout calls /logout/ with CSRF token and clears local session',
-        () async {
-      late http.Request capturedLogout;
-      final mockHttp = MockClient((request) async {
-        capturedLogout = request;
-        return http.Response('', 302, headers: {'location': '/login/'});
-      });
-
+    test('logout clears local token and user identity', () async {
       final session = SaveBiteSessionClient(
         baseUrl: 'https://example.test',
-        httpClient: mockHttp,
+        httpClient: MockClient((_) async => http.Response('', 200)),
       );
       session.setSession(
-        sessionId: 'sess-1',
-        csrfToken: 'csrf-1',
+        token: 'tok-1',
         userId: 7,
         username: 'owner1',
       );
 
       await session.logout();
 
-      expect(capturedLogout.method, 'POST');
-      expect(capturedLogout.url.path, '/logout/');
-      expect(capturedLogout.headers['X-CSRFToken'], 'csrf-1');
       expect(session.isAuthenticated, isFalse);
+      expect(session.token, isNull);
       expect(session.currentUserId, isNull);
-      expect(session.csrfToken, isNull);
+      expect(session.currentUsername, isNull);
     });
   });
 
@@ -200,8 +171,7 @@ void main() {
         httpClient: MockClient(handler),
       );
       client.setSession(
-        sessionId: 'sess-xyz',
-        csrfToken: 'csrf-xyz',
+        token: 'tok-xyz',
         userId: 7,
         username: 'owner1',
       );
@@ -264,7 +234,7 @@ void main() {
     });
 
     test(
-        'createRequest sends Idempotency-Key, CSRF, strict payload, and accepts 201/200',
+        'createRequest sends Idempotency-Key, Authorization Token, strict payload, and accepts 201/200',
         () async {
       late http.Request capturedRequest;
       var statusToReturn = 201;
@@ -295,8 +265,7 @@ void main() {
       expect(capturedRequest.method, 'POST');
       expect(capturedRequest.url.path, '/api/v1/requests/');
       expect(capturedRequest.headers['Idempotency-Key'], key);
-      expect(capturedRequest.headers['X-CSRFToken'], 'csrf-xyz');
-      expect(capturedRequest.headers['Cookie'], contains('sessionid=sess-xyz'));
+      expect(capturedRequest.headers['Authorization'], 'Token tok-xyz');
 
       final decodedBody =
           jsonDecode(capturedRequest.body) as Map<String, dynamic>;
@@ -358,7 +327,7 @@ void main() {
       expect(capturedRequest.method, 'DELETE');
       expect(capturedRequest.url.path, '/api/v1/requests/10/');
       expect(capturedRequest.body, isEmpty);
-      expect(capturedRequest.headers['X-CSRFToken'], 'csrf-xyz');
+      expect(capturedRequest.headers['Authorization'], 'Token tok-xyz');
     });
 
     test('fetchOffers sends page parameter and parses RequestOffer list',
