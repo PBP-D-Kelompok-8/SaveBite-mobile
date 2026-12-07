@@ -40,7 +40,6 @@ class _KatalogPageState extends State<KatalogPage> {
     _sessionClient = _resolveSessionClient();
     _apiService =
         widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
-    _sessionClient.addListener(_onSessionChanged);
   }
 
   SaveBiteSessionClient _resolveSessionClient() {
@@ -60,17 +59,10 @@ class _KatalogPageState extends State<KatalogPage> {
 
   @override
   void dispose() {
-    _sessionClient.removeListener(_onSessionChanged);
     _ownedSessionClient?.dispose();
     _queryController.dispose();
     _ingredientsController.dispose();
     super.dispose();
-  }
-
-  void _onSessionChanged() {
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   String? _validateQuery(String? value) {
@@ -91,7 +83,7 @@ class _KatalogPageState extends State<KatalogPage> {
 
     final uniqueIngredients = <String>[];
     for (final part in value.split(',')) {
-      final cleaned = part.trim().toLowerCase();
+      final cleaned = part.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
       if (cleaned.isNotEmpty && !uniqueIngredients.contains(cleaned)) {
         uniqueIngredients.add(cleaned);
       }
@@ -104,6 +96,10 @@ class _KatalogPageState extends State<KatalogPage> {
   }
 
   Future<void> _runSearch() async {
+    if (_isLoading) {
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -198,20 +194,11 @@ class _KatalogPageState extends State<KatalogPage> {
     );
   }
 
-  Future<void> _handleAuthAction() async {
-    if (_sessionClient.isAuthenticated) {
-      await _sessionClient.logout();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kamu telah keluar dari akun.')),
-      );
+  Future<void> _saveRecipe(RecipeSummary recipe) async {
+    if (_savingMealId != null) {
       return;
     }
 
-    await openGlobalLoginPage(context, _sessionClient);
-  }
-
-  Future<void> _saveRecipe(RecipeSummary recipe) async {
     if (!_sessionClient.isAuthenticated) {
       final loggedIn = await openGlobalLoginPage(context, _sessionClient);
       if (!mounted || !loggedIn) return;
@@ -227,6 +214,7 @@ class _KatalogPageState extends State<KatalogPage> {
       setState(() {
         _savingMealId = null;
       });
+      if (!_sessionClient.isAuthenticated) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -253,9 +241,11 @@ class _KatalogPageState extends State<KatalogPage> {
       setState(() {
         _savingMealId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan resep. Coba lagi.')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Gagal menyimpan resep. Coba lagi.')),
+        );
     }
   }
 
@@ -277,21 +267,15 @@ class _KatalogPageState extends State<KatalogPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Katalog Resep Bahan Sisa'),
+        title: const Text(
+          'Katalog Resep',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             tooltip: 'Resep Tersimpan',
             icon: const Icon(Icons.bookmarks_outlined),
             onPressed: _openSavedRecipes,
-          ),
-          IconButton(
-            tooltip: _sessionClient.isAuthenticated ? 'Keluar' : 'Masuk',
-            icon: Icon(
-              _sessionClient.isAuthenticated
-                  ? Icons.logout_rounded
-                  : Icons.login_rounded,
-            ),
-            onPressed: _handleAuthAction,
           ),
         ],
       ),
@@ -340,21 +324,6 @@ class _KatalogPageState extends State<KatalogPage> {
             color: colorScheme.onSurfaceVariant,
           ),
         ),
-        if (_sessionClient.isAuthenticated) ...[
-          const SizedBox(height: 10),
-          Chip(
-            avatar: Icon(
-              Icons.person_outline_rounded,
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            label: Text(
-              (_sessionClient.currentUsername ?? '').isNotEmpty
-                  ? 'Masuk sebagai ${_sessionClient.currentUsername}'
-                  : 'Sudah masuk',
-            ),
-          ),
-        ],
       ],
     );
   }

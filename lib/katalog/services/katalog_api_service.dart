@@ -79,7 +79,7 @@ class KatalogApiService {
   }
 
   String _decodeBody(http.Response response) {
-    return utf8.decode(response.bodyBytes);
+    return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
   String _extractErrorMessage(http.Response response, {String? fallback}) {
@@ -101,8 +101,14 @@ class KatalogApiService {
         }
         for (final entry in decoded.entries) {
           final value = entry.value;
-          if (value is List && value.isNotEmpty) {
-            return value.first.toString();
+          if (value is List) {
+            for (final item in value) {
+              if (item == null) continue;
+              final text = item.toString().trim();
+              if (text.isNotEmpty) {
+                return text;
+              }
+            }
           }
           if (value is String && value.trim().isNotEmpty) {
             return value.trim();

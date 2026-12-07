@@ -73,6 +73,7 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
       _hasAttemptedLoad = false;
       setState(() {
         _bookmarks = [];
+        _isLoading = false;
         _errorMessage = null;
         _deletingId = null;
       });
@@ -102,7 +103,9 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
 
     try {
       final bookmarks = await _apiService.getBookmarks();
-      if (!mounted) return;
+      if (!mounted || !_sessionClient.isAuthenticated) {
+        return;
+      }
       setState(() {
         _bookmarks = bookmarks;
         _isLoading = false;
@@ -110,11 +113,15 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = error.message;
+        _errorMessage = error.isUnauthorized || !_sessionClient.isAuthenticated
+            ? null
+            : error.message;
         _isLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || !_sessionClient.isAuthenticated) {
+        return;
+      }
       setState(() {
         _errorMessage = 'Gagal memuat resep tersimpan.';
         _isLoading = false;
@@ -123,6 +130,10 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
   }
 
   Future<void> _openLogin() async {
+    if (_sessionClient.isAuthenticated) {
+      return;
+    }
+
     final loggedIn = await openGlobalLoginPage(context, _sessionClient);
     if (loggedIn && mounted && !_hasAttemptedLoad) {
       await _loadBookmarks();
@@ -150,24 +161,37 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
     final updated = await Navigator.push<SavedRecipe>(
       context,
       MaterialPageRoute(
-        builder: (_) => EditNotePage(recipe: item, apiService: _apiService),
+        builder: (_) => EditNotePage(
+          recipe: item,
+          apiService: _apiService,
+          sessionClient: _sessionClient,
+        ),
       ),
     );
 
-    if (updated != null && mounted) {
-      setState(() {
-        final index = _bookmarks.indexWhere((b) => b.id == updated.id);
-        if (index != -1) {
+    if (updated != null && mounted && _sessionClient.isAuthenticated) {
+      final index = _bookmarks.indexWhere((b) => b.id == updated.id);
+      if (index != -1) {
+        setState(() {
           _bookmarks[index] = updated;
-        }
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Catatan resep diperbarui.')),
-      );
+        });
+      } else {
+        await _loadBookmarks();
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Catatan resep diperbarui.')),
+        );
     }
   }
 
   Future<void> _deleteBookmark(SavedRecipe item) async {
+    if (_deletingId != null || !_sessionClient.isAuthenticated) {
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -186,7 +210,9 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || !_sessionClient.isAuthenticated) {
+      return;
+    }
 
     setState(() {
       _deletingId = item.id;
@@ -199,38 +225,49 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
         _bookmarks.removeWhere((b) => b.id == item.id);
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resep dihapus dari daftar bookmark.')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Resep dihapus dari daftar bookmark.')),
+        );
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isUnauthorized
-                ? 'Sesi login berakhir. Silakan masuk kembali.'
-                : error.message,
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              error.isUnauthorized
+                  ? 'Sesi login berakhir. Silakan masuk kembali.'
+                  : error.message,
+            ),
           ),
-        ),
-      );
+        );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus resep. Coba lagi.')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Gagal menghapus resep. Coba lagi.')),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Resep Tersimpan')),
+      appBar: AppBar(
+        title: const Text(
+          'Resep Tersimpan',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: !_sessionClient.isAuthenticated
           ? _buildLoginPrompt(context)
           : RefreshIndicator(
@@ -343,8 +380,11 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
           ),
         ),
         const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               '${_bookmarks.length} resep tersimpan',
@@ -353,7 +393,11 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              },
               icon: const Icon(Icons.search_rounded, size: 18),
               label: const Text('Cari resep lagi'),
             ),

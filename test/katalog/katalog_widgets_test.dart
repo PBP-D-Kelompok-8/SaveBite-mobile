@@ -40,57 +40,66 @@ void main() {
   }
 
   group('KatalogPage widget tests', () {
-    testWidgets('validates max 3 ingredients and renders search results', (
-      WidgetTester tester,
-    ) async {
-      var requestCount = 0;
-      final client = MockClient((request) async {
-        requestCount += 1;
-        return http.Response(
-          jsonEncode([
-            {
-              'meal_id': '52772',
-              'name': 'Chicken Alfredo',
-              'thumbnail': '',
-              'category': 'Pasta',
-              'area': 'Italian',
-              'matches': 2,
-            },
-          ]),
-          200,
+    testWidgets(
+      'validates max 3 ingredients, renders search results, and omits AppBar auth button',
+      (WidgetTester tester) async {
+        var requestCount = 0;
+        final client = MockClient((request) async {
+          requestCount += 1;
+          return http.Response(
+            jsonEncode([
+              {
+                'meal_id': '52772',
+                'name': 'Chicken Alfredo',
+                'thumbnail': '',
+                'category': 'Pasta',
+                'area': 'Italian',
+                'matches': 2,
+              },
+            ]),
+            200,
+          );
+        });
+
+        final sessionClient = createSessionClient(client, authenticated: true);
+        final apiService = KatalogApiService(sessionClient: sessionClient);
+
+        await tester.pumpWidget(
+          wrapWithApp(
+            KatalogPage(apiService: apiService, sessionClient: sessionClient),
+          ),
         );
-      });
 
-      final sessionClient = createSessionClient(client);
-      final apiService = KatalogApiService(sessionClient: sessionClient);
+        expect(find.byIcon(Icons.bookmarks_outlined), findsOneWidget);
+        expect(find.byIcon(Icons.logout_rounded), findsNothing);
+        expect(find.byIcon(Icons.login_rounded), findsNothing);
+        expect(find.text('Masuk sebagai ilham'), findsNothing);
 
-      await tester.pumpWidget(
-        wrapWithApp(
-          KatalogPage(apiService: apiService, sessionClient: sessionClient),
-        ),
-      );
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Bahan sisa'),
+          'ayam, nasi, telur, keju',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Cari resep'));
+        await tester.pump();
 
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Bahan sisa'),
-        'ayam, nasi, telur, keju',
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Cari resep'));
-      await tester.pump();
+        expect(
+          find.text('Masukkan maksimal 3 bahan sekaligus.'),
+          findsOneWidget,
+        );
+        expect(requestCount, 0);
 
-      expect(find.text('Masukkan maksimal 3 bahan sekaligus.'), findsOneWidget);
-      expect(requestCount, 0);
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Bahan sisa'),
+          'ayam, nasi',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Cari resep'));
+        await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Bahan sisa'),
-        'ayam, nasi',
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Cari resep'));
-      await tester.pumpAndSettle();
-
-      expect(requestCount, 1);
-      expect(find.text('Chicken Alfredo'), findsOneWidget);
-      expect(find.text('Cocok dengan 2 bahan'), findsOneWidget);
-    });
+        expect(requestCount, 1);
+        expect(find.text('Chicken Alfredo'), findsOneWidget);
+        expect(find.text('Cocok dengan 2 bahan'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'opens global LoginPage on Simpan when logged out then saves bookmark',
@@ -190,7 +199,7 @@ void main() {
     );
 
     testWidgets(
-      'shares authenticated state from Provider SaveBiteSessionClient',
+      'shares authenticated state from Provider SaveBiteSessionClient via LeftDrawer',
       (WidgetTester tester) async {
         final sessionClient = createSessionClient(
           MockClient((_) async => http.Response('{}', 200)),
@@ -205,12 +214,23 @@ void main() {
           ),
         );
 
-        expect(find.text('Masuk sebagai geo'), findsOneWidget);
+        await tester.tap(find.byTooltip('Open navigation menu'));
+        await tester.pumpAndSettle();
 
-        await sessionClient.logout();
-        await tester.pump();
+        expect(find.text('Halo, geo'), findsOneWidget);
+        expect(find.byKey(const Key('drawer_logout_tile')), findsOneWidget);
 
-        expect(find.text('Masuk sebagai geo'), findsNothing);
+        await tester.ensureVisible(find.byKey(const Key('drawer_logout_tile')));
+        await tester.tap(find.byKey(const Key('drawer_logout_tile')));
+        await tester.pumpAndSettle();
+
+        expect(sessionClient.isAuthenticated, isFalse);
+
+        await tester.tap(find.byTooltip('Open navigation menu'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mode Tamu'), findsOneWidget);
+        expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
       },
     );
   });
