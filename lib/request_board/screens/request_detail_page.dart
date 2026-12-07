@@ -4,6 +4,7 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
 import 'package:savebite_mobile/request_board/widgets/request_card.dart';
 
@@ -278,6 +279,22 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     }
   }
 
+  bool _isRequestDifferent(FoodRequest a, FoodRequest b) {
+    return a.title != b.title ||
+        a.foodItem != b.foodItem ||
+        a.quantity != b.quantity ||
+        a.unit != b.unit ||
+        a.description != b.description ||
+        a.location != b.location ||
+        a.status != b.status ||
+        a.effectiveStatus != b.effectiveStatus ||
+        a.expiresAt != b.expiresAt ||
+        a.offerCount != b.offerCount ||
+        a.hasOffered != b.hasOffered ||
+        a.selectedOfferId != b.selectedOfferId ||
+        a.updatedAt != b.updatedAt;
+  }
+
   Future<void> _refreshDetail() async {
     final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
@@ -293,8 +310,10 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       if (latest != null) {
+        final changed = _isRequestDifferent(_request, latest);
         setState(() {
           _request = latest;
+          if (changed) _hasChanges = true;
           _isLoadingDetail = false;
         });
       } else {
@@ -691,25 +710,6 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String _formatQuantity(String raw) {
-    final parsed = double.tryParse(raw);
-    if (parsed == null) return raw;
-    if (parsed == parsed.roundToDouble()) {
-      return parsed.toInt().toString();
-    }
-    return parsed.toString().replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
-  String _formatDateTime(DateTime dt) {
-    final local = dt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year.toString();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$minute';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -841,7 +841,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                 _DetailPill(
                   icon: Icons.scale_outlined,
                   label:
-                      '${_formatQuantity(_request.quantity)} ${_request.unit}',
+                      '${formatRequestQuantity(_request.quantity)} ${_request.unit}',
                 ),
                 _DetailPill(
                   icon: Icons.volunteer_activism_outlined,
@@ -889,15 +889,13 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             _DetailInfoRow(
               icon: Icons.schedule_outlined,
               label: 'Tenggat Waktu',
-              value: _request.expiresAt != null
-                  ? _formatDateTime(_request.expiresAt!)
-                  : 'Tanpa tenggat',
+              value: formatRequestExpiresAt(_request.expiresAt),
             ),
             const SizedBox(height: 10),
             _DetailInfoRow(
               icon: Icons.calendar_today_outlined,
               label: 'Dibuat Pada',
-              value: _formatDateTime(_request.createdAt),
+              value: formatRequestDateTime(_request.createdAt),
             ),
           ],
         ),

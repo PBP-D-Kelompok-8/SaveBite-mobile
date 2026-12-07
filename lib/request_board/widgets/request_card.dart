@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 
 /// Mengembalikan label bahasa Indonesia untuk nilai `effectiveStatus`.
 String requestStatusLabel(String effectiveStatus) {
@@ -89,26 +90,6 @@ class RequestCard extends StatelessWidget {
     this.onTap,
   });
 
-  String _formatQuantity(String raw) {
-    final parsed = double.tryParse(raw);
-    if (parsed == null) return raw;
-    if (parsed == parsed.roundToDouble()) {
-      return parsed.toInt().toString();
-    }
-    return parsed.toString().replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
-  String _formatExpiresAt(DateTime? expiresAt) {
-    if (expiresAt == null) return 'Tanpa tenggat';
-    final local = expiresAt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year.toString();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$minute';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -170,7 +151,7 @@ class RequestCard extends StatelessWidget {
                   _InfoChip(
                     icon: Icons.scale_outlined,
                     label:
-                        '${_formatQuantity(request.quantity)} ${request.unit}',
+                        '${formatRequestQuantity(request.quantity)} ${request.unit}',
                   ),
                 ],
               ),
@@ -217,7 +198,7 @@ class RequestCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      _formatExpiresAt(request.expiresAt),
+                      formatRequestExpiresAt(request.expiresAt),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,

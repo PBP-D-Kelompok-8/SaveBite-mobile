@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 
 /// Kartu penawaran bantuan (`RequestOffer`) yang ditampilkan pada halaman
 /// detail bagi pemilik permintaan.
@@ -29,16 +30,6 @@ class OfferCard extends StatelessWidget {
     this.isSubmitting = false,
     this.onSelect,
   });
-
-  String _formatDateTime(DateTime dt) {
-    final local = dt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year.toString();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$minute';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +93,7 @@ class OfferCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Ditawarkan pada ${_formatDateTime(offer.createdAt)}',
+                        'Ditawarkan pada ${formatRequestDateTime(offer.createdAt)}',
                         style: textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),

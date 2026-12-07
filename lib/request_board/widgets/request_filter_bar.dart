@@ -11,6 +11,7 @@ import 'package:savebite_mobile/request_board/widgets/request_card.dart';
 /// dropdown urutan (`newest` / `oldest`).
 class RequestFilterBar extends StatefulWidget {
   final String initialQuery;
+  final int resetVersion;
   final String? selectedStatus;
   final bool mineOnly;
   final bool isAuthenticated;
@@ -23,6 +24,7 @@ class RequestFilterBar extends StatefulWidget {
   const RequestFilterBar({
     super.key,
     this.initialQuery = '',
+    this.resetVersion = 0,
     this.selectedStatus,
     this.mineOnly = false,
     this.isAuthenticated = true,
@@ -53,9 +55,17 @@ class _RequestFilterBarState extends State<RequestFilterBar> {
   @override
   void didUpdateWidget(covariant RequestFilterBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialQuery != oldWidget.initialQuery &&
-        widget.initialQuery != _searchController.text) {
-      _searchController.text = widget.initialQuery;
+    if (widget.resetVersion != oldWidget.resetVersion ||
+        widget.initialQuery != oldWidget.initialQuery) {
+      _debounceTimer?.cancel();
+      if (_searchController.text != widget.initialQuery) {
+        _searchController.value = TextEditingValue(
+          text: widget.initialQuery,
+          selection: TextSelection.collapsed(
+            offset: widget.initialQuery.length,
+          ),
+        );
+      }
     }
   }
 

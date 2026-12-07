@@ -419,4 +419,284 @@ void main() {
     expect(find.text('Coba Lagi'), findsOneWidget);
     expect(find.text('Cached Offline Request'), findsOneWidget);
   });
+
+  testWidgets(
+    'Reset Filter cancels pending debounced search even when query was empty',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final service = _createInMemoryService(currentUserId: 99);
+      final provider = RequestBoardProvider(service: service);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 900)),
+            child: RequestBoardPage(provider: provider),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Aktifkan filter "Permintaan Saya" sehingga daftar kosong namun board.query tetap ''.
+      await tester.tap(find.widgetWithText(FilterChip, 'Permintaan Saya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada permintaan yang cocok'), findsOneWidget);
+      expect(provider.query, isEmpty);
+
+      // Ketik kata kunci lalu tekan Reset Filter sebelum debounce 350ms selesai.
+      await tester.enterText(find.byType(TextField), 'Beras');
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final resetBtn = find.widgetWithText(OutlinedButton, 'Reset Filter');
+      await tester.ensureVisible(resetBtn);
+      await tester.tap(resetBtn);
+      await tester.pump();
+
+      // Tunggu melewati durasi debounce 350ms -> query harus tetap kosong.
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+
+      expect(provider.query, isEmpty);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, isEmpty);
+      expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Creating a pending request does not insert it into active fulfilled filter',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Semua').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terpenuhi').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Judul Permintaan *'),
+        'Permintaan Pending Baru',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Bahan Makanan *'),
+        'Minyak Goreng',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Jumlah *'),
+        '2',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('liter').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lanjut').first);
+      await tester.pumpAndSettle();
+
+      final submitBtn = find.text('Kirim Permintaan');
+      await tester.ensureVisible(submitBtn);
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food Rescue Request Board'), findsOneWidget);
+      expect(find.text('Permintaan Pending Baru'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Returning from detail after refresh syncs updated title back to board',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final initialItem = FoodRequest(
+        id: 701,
+        owner: const RequestOwner(id: 2, displayName: 'Warga Tebet'),
+        title: 'Judul Awal Board',
+        foodItem: 'Beras',
+        quantity: '2.00',
+        unit: 'kg',
+        description: 'Deskripsi awal',
+        location: 'Tebet',
+        status: 'pending',
+        effectiveStatus: 'pending',
+        offerCount: 0,
+        hasOffered: false,
+        createdAt: DateTime.utc(2026, 11, 20),
+        updatedAt: DateTime.utc(2026, 11, 20),
+      );
+      final refreshedItem = FoodRequest(
+        id: 701,
+        owner: initialItem.owner,
+        title: 'Judul Terbaru Setelah Refresh',
+        foodItem: initialItem.foodItem,
+        quantity: initialItem.quantity,
+        unit: initialItem.unit,
+        description: initialItem.description,
+        location: initialItem.location,
+        status: initialItem.status,
+        effectiveStatus: initialItem.effectiveStatus,
+        offerCount: initialItem.offerCount,
+        hasOffered: initialItem.hasOffered,
+        createdAt: initialItem.createdAt,
+        updatedAt: DateTime.utc(2026, 11, 21),
+      );
+
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          if (request.method == 'GET' &&
+              request.url.path == '/api/v1/requests/') {
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'page': 1,
+                'page_size': 20,
+                'total_pages': 1,
+                'results': [initialItem.toCacheJson()],
+              }),
+              200,
+            );
+          }
+          if (request.method == 'GET' &&
+              request.url.path == '/api/v1/requests/701/') {
+            return http.Response(jsonEncode(refreshedItem.toCacheJson()), 200);
+          }
+          return http.Response(jsonEncode({'detail': 'Not found.'}), 404);
+        }),
+      );
+      sessionClient.setSession(
+        sessionId: 'sess-1',
+        csrfToken: 'csrf-1',
+        userId: 1,
+        username: 'user1',
+      );
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 900)),
+            child: RequestBoardPage(provider: provider),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Judul Awal Board'), findsOneWidget);
+
+      await tester.tap(find.text('Judul Awal Board'));
+      await tester.pumpAndSettle();
+      expect(find.text('Judul Terbaru Setelah Refresh'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Food Rescue Request Board'), findsOneWidget);
+      expect(find.text('Judul Terbaru Setelah Refresh'), findsOneWidget);
+      expect(find.text('Judul Awal Board'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Failed refresh keeps existing list visible and shows error banner with retry',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      var failRefresh = false;
+      var currentTitle = 'Permintaan Awal Tersedia';
+
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          if (failRefresh) {
+            return http.Response(
+              jsonEncode({'detail': 'Server sedang sibuk.'}),
+              503,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+              'results': [
+                FoodRequest(
+                  id: 801,
+                  owner: const RequestOwner(id: 2, displayName: 'Warga Tebet'),
+                  title: currentTitle,
+                  foodItem: 'Beras',
+                  quantity: '2.00',
+                  unit: 'kg',
+                  description: '',
+                  location: 'Tebet',
+                  status: 'pending',
+                  effectiveStatus: 'pending',
+                  offerCount: 0,
+                  hasOffered: false,
+                  createdAt: DateTime.utc(2026, 11, 20),
+                  updatedAt: DateTime.utc(2026, 11, 20),
+                ).toCacheJson(),
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 900)),
+            child: RequestBoardPage(provider: provider),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Permintaan Awal Tersedia'), findsOneWidget);
+
+      failRefresh = true;
+      await provider.refresh();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Permintaan Awal Tersedia'), findsOneWidget);
+      expect(find.text('Server sedang sibuk.'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Coba Lagi'), findsOneWidget);
+
+      failRefresh = false;
+      currentTitle = 'Permintaan Setelah Coba Lagi';
+      await tester.tap(find.widgetWithText(TextButton, 'Coba Lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server sedang sibuk.'), findsNothing);
+      expect(find.text('Permintaan Setelah Coba Lagi'), findsOneWidget);
+    },
+  );
 }

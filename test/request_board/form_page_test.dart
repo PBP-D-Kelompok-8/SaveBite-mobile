@@ -191,4 +191,58 @@ void main() {
       expect(find.text('Jumlah melebihi batas server.'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Title validator counts grapheme clusters (accepts 61 emojis, rejects 121)',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildFormTestApp(child: const RequestFormPage()),
+      );
+      await tester.pumpAndSettle();
+
+      final titleFinder =
+          find.widgetWithText(TextFormField, 'Judul Permintaan *');
+
+      // 61 emoji apel = 122 UTF-16 code units, tetapi hanya 61 karakter.
+      await tester.enterText(titleFinder, '🍎' * 61);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Bahan Makanan *'),
+        'Apel Merah',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Jumlah *'),
+        '2',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('kg').last);
+      await tester.pumpAndSettle();
+
+      final nextBtn = find.text('Lanjut').first;
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Judul maksimal 120 karakter.'), findsNothing);
+      expect(tester.widget<Stepper>(find.byType(Stepper)).currentStep, 1);
+
+      // Kembali ke Langkah 1 dan uji 121 emoji langsung pada controller
+      // agar melewati formatter maxLength dan menguji validator karakter.
+      final backBtn = find.text('Kembali').last;
+      await tester.ensureVisible(backBtn);
+      await tester.tap(backBtn);
+      await tester.pumpAndSettle();
+
+      final titleField = tester.widget<TextFormField>(titleFinder);
+      titleField.controller!.text = '🍎' * 121;
+      await tester.pump();
+
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Judul maksimal 120 karakter.'), findsOneWidget);
+      expect(tester.widget<Stepper>(find.byType(Stepper)).currentStep, 0);
+    },
+  );
 }

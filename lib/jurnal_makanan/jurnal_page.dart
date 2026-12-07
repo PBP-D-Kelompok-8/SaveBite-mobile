@@ -5,6 +5,8 @@ import 'package:savebite_mobile/jurnal_makanan/services/food_log_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
 import 'package:savebite_mobile/jurnal_makanan/food_log_form_page.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
 
 class JurnalPage extends StatefulWidget {
   const JurnalPage({super.key});
@@ -26,12 +28,17 @@ class _JurnalPageState extends State<JurnalPage> {
   String? _error;
   String _status = ''; // '' = semua
   String _query = '';
+  bool _requiresLogin = false;
 
   @override
   void initState() {
     super.initState();
     _service = FoodLogService(context.read<SaveBiteSessionClient>());
-    _load();
+    if (context.read<SaveBiteSessionClient>().isAuthenticated) {
+      _load();
+    } else {
+      _loading = false;
+    }
   }
 
   @override
@@ -66,6 +73,7 @@ class _JurnalPageState extends State<JurnalPage> {
       if (!mounted) return;
       setState(() {
         _error = e.message;
+        _requiresLogin = e.statusCode == 401 || e.statusCode == 403;
         _loading = false;
       });
     } catch (e) {
@@ -121,7 +129,18 @@ class _JurnalPageState extends State<JurnalPage> {
     }
   }
 
-    Future<void> _confirmDelete(FoodLog log) async {
+  Future<void> _openLogin() async {
+    final loggedIn = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+    );
+    if (loggedIn == true && mounted) {
+      setState(() => _requiresLogin = false);
+      await _load();
+    }
+  }
+
+  Future<void> _confirmDelete(FoodLog log) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -158,27 +177,38 @@ class _JurnalPageState extends State<JurnalPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isAuthenticated = context
+        .watch<SaveBiteSessionClient>()
+        .isAuthenticated;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('Jurnal Jejak Makanan'),
+        title: const Text(
+          'Jurnal Jejak Makanan',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       drawer: const LeftDrawer(),
-            floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openForm,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: _buildBody(),
-      ),
+      floatingActionButton: isAuthenticated && !_requiresLogin
+          ? FloatingActionButton.extended(
+              onPressed: _openForm,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Catatan'),
+              backgroundColor: SaveBiteColors.accentDarkGreen,
+              foregroundColor: SaveBiteColors.inkLight,
+            )
+          : null,
+      body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
   }
 
   Widget _buildBody() {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (!context.watch<SaveBiteSessionClient>().isAuthenticated ||
+        _requiresLogin) {
+      return _buildGuestScreen();
     }
 
     if (_error != null) {
@@ -199,10 +229,18 @@ class _JurnalPageState extends State<JurnalPage> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 96),
       children: [
+        const SizedBox(height: 4),
+        const Text('Pantau makanan yang sudah anda selamatkan sejauh ini.'),
+        const SizedBox(height: 14),
         if (_summary != null) _SummaryCard(summary: _summary!),
         const SizedBox(height: 16),
+        const Text(
+          'Daftar Log Makanan',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+        ),
+        const SizedBox(height: 8),
         _buildFilters(),
         const SizedBox(height: 12),
         if (_logs.isEmpty)
@@ -224,6 +262,54 @@ class _JurnalPageState extends State<JurnalPage> {
                     ),
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _buildGuestScreen() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 48),
+      children: [
+        const SizedBox(height: 64),
+        Center(
+          child: Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: SaveBiteColors.accentDarkGreen,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: const Icon(
+              Icons.lock_outline_rounded,
+              size: 42,
+              color: SaveBiteColors.inkLight,
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'Masuk untuk membuka Jurnal',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Catatan makanan dan ringkasan penyelamatan tersimpan di akunmu. Masuk atau daftar untuk melihat dan mengelolanya.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 22),
+        Center(
+          child: FilledButton.icon(
+            onPressed: _openLogin,
+            icon: const Icon(Icons.login_rounded),
+            label: const Text('Masuk / Daftar'),
+            style: FilledButton.styleFrom(
+              backgroundColor: SaveBiteColors.accentDarkGreen,
+              foregroundColor: SaveBiteColors.inkLight,
+            ),
+          ),
+        ),
       ],
     );
   }

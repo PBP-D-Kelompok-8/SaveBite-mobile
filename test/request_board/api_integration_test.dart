@@ -525,13 +525,17 @@ void main() {
     expect(find.textContaining('Hasil pengiriman belum pasti'), findsOneWidget);
 
     // Kembali ke langkah 1 dan ubah judul menjadi "Judul Kedua", lalu retry.
-    await tester.tap(find.text('Kembali').last);
+    final backBtn = find.text('Kembali').last;
+    await tester.ensureVisible(backBtn);
+    await tester.tap(backBtn);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Judul Permintaan *'),
       'Judul Kedua',
     );
-    await tester.tap(find.text('Lanjut').first);
+    final nextBtn = find.text('Lanjut').first;
+    await tester.ensureVisible(nextBtn);
+    await tester.tap(nextBtn);
     await tester.pumpAndSettle();
     await tester.ensureVisible(submitBtn);
     await tester.tap(submitBtn);
