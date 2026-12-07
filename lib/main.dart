@@ -105,7 +105,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 children: [
                   _buildHeroSection(session),
                   _buildStepsSection(),
-                  _buildFeaturesSection(),
+                  _buildFeaturesSection(session),
                   _buildBottomCtaSection(session),
                   const SizedBox(height: 36),
                   const SaveBiteFooter(),
@@ -288,7 +288,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  Widget _buildFeaturesSection() {
+  Widget _buildFeaturesSection(SaveBiteSessionClient session) {
     return Center(
       key: _featuresKey,
       child: ConstrainedBox(
@@ -317,7 +317,13 @@ class _MyHomePageState extends State<MyHomePage> {
                 title: 'Food Rescue Planner',
                 description:
                     'Rencanakan penyelamatan makanan dengan target dan metode aksi.',
-                onTap: () => _openPage(const FoodRescuePlanPage()),
+                onTap: () {
+                  if (session.isAuthenticated) {
+                    _openPage(const FoodRescuePlanPage());
+                  } else {
+                    _openPage(const LoginPage());
+                  }
+                },
               ),
               const SizedBox(height: 12),
               _FeatureCard(
