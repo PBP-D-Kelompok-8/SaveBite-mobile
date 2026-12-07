@@ -269,7 +269,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
               constraints.maxWidth < 600 ||
               (constraints.maxWidth < 840 && textScale > 1.2);
           final gridCardExtent =
-              396.0 + (textScale > 1.0 ? (textScale - 1.0) * 190.0 : 0.0);
+              248.0 + (textScale > 1.0 ? (textScale - 1.0) * 120.0 : 0.0);
 
           final slivers = <Widget>[
             SliverPadding(

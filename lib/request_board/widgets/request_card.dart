@@ -60,12 +60,13 @@ class RequestCard extends StatelessWidget {
     final locationLabel = request.location.isNotEmpty
         ? request.location
         : 'Lokasi belum ditentukan';
-    final description = request.description.trim();
+    final foodSummary =
+        '${request.foodItem} · ${formatRequestQuantity(request.quantity)} ${request.unit}';
 
     return Material(
       color: SaveBiteColors.line,
       shape: const RoundedRectangleBorder(
-        borderRadius: RequestBoardRadii.cardBorder,
+        borderRadius: RequestBoardRadii.dialogBorder,
         side: RequestBoardBorders.cardSide,
       ),
       clipBehavior: Clip.antiAlias,
@@ -74,7 +75,7 @@ class RequestCard extends StatelessWidget {
         splashColor: SaveBiteColors.inkLight.withValues(alpha: 0.14),
         highlightColor: SaveBiteColors.inkLight.withValues(alpha: 0.08),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -100,17 +101,26 @@ class RequestCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SaveBiteStatusBadge(
-                        effectiveStatus: request.effectiveStatus,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          SaveBiteStatusBadge(
+                            effectiveStatus: request.effectiveStatus,
+                          ),
+                          _OfferCountPill(offerCount: request.offerCount),
+                        ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Text(
                         request.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: SaveBiteColors.inkLight,
-                          fontSize: 18,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           height: 1.25,
                         ),
@@ -119,76 +129,63 @@ class RequestCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              _CardInfoRow(label: 'Bahan', value: request.foodItem),
-              _CardInfoRow(
-                label: 'Jumlah',
-                value:
-                    '${formatRequestQuantity(request.quantity)} ${request.unit}',
-              ),
-              _CardInfoRow(label: 'Pemohon', value: ownerLabel),
-              _CardInfoRow(
-                label: 'Penawaran',
-                value: '${request.offerCount} penawaran',
-              ),
-              _CardInfoRow(
-                label: 'Lokasi',
-                value: locationLabel,
-                showDivider: description.isNotEmpty,
-              ),
-              if (description.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: SaveBiteColors.inkLight.withValues(alpha: 0.92),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    height: 1.35,
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: SaveBiteColors.accentDarkGreen.withValues(alpha: 0.45),
+                  borderRadius: RequestBoardRadii.controlBorder,
+                  border: Border.all(
+                    color: SaveBiteColors.inkLight.withValues(alpha: 0.25),
+                    width: RequestBoardBorders.dividerWidth,
                   ),
                 ),
-              ],
-              const SizedBox(height: 10),
-              Divider(
-                height: 1,
-                thickness: RequestBoardBorders.dividerWidth,
-                color: SaveBiteColors.inkLight.withValues(alpha: 0.3),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Icon(
-                    Icons.schedule_outlined,
-                    size: 15,
-                    color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Batas waktu: ${formatRequestExpiresAt(request.expiresAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.restaurant_outlined,
+                      size: 14,
+                      color: SaveBiteColors.paper,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        foodSummary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: SaveBiteColors.inkLight,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              _CompactMetaLine(
+                icon: Icons.location_on_outlined,
+                text: locationLabel,
               ),
               const SizedBox(height: 4),
-              Text(
-                'Dibuat · ${formatRequestDateTime(request.createdAt)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: SaveBiteColors.inkLight.withValues(alpha: 0.78),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                ),
+              _CompactMetaLine(
+                icon: Icons.person_outline_rounded,
+                text: ownerLabel,
+                fontWeight: isOwnedByCurrentUser
+                    ? FontWeight.w600
+                    : FontWeight.w500,
+              ),
+              const SizedBox(height: 4),
+              _CompactMetaLine(
+                icon: Icons.schedule_outlined,
+                text:
+                    'Batas waktu: ${formatRequestExpiresAt(request.expiresAt)}',
+                alpha: 0.85,
               ),
             ],
           ),
@@ -198,58 +195,83 @@ class RequestCard extends StatelessWidget {
   }
 }
 
-class _CardInfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool showDivider;
+class _OfferCountPill extends StatelessWidget {
+  final int offerCount;
 
-  const _CardInfoRow({
-    required this.label,
-    required this.value,
-    this.showDivider = true,
-  });
+  const _OfferCountPill({required this.offerCount});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: showDivider
-          ? BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: SaveBiteColors.inkLight.withValues(alpha: 0.25),
-                  width: RequestBoardBorders.dividerWidth,
-                ),
-              ),
-            )
-          : null,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: SaveBiteColors.accentDarkGreen.withValues(alpha: 0.5),
+        borderRadius: RequestBoardRadii.pillBorder,
+        border: Border.all(
+          color: SaveBiteColors.inkLight.withValues(alpha: 0.35),
+          width: RequestBoardBorders.dividerWidth,
+        ),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: SaveBiteColors.inkLight.withValues(alpha: 0.85),
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
+          const Icon(
+            Icons.volunteer_activism_outlined,
+            size: 13,
+            color: SaveBiteColors.paper,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: SaveBiteColors.inkLight,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+          const SizedBox(width: 4),
+          Text(
+            '$offerCount penawaran',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: SaveBiteColors.inkLight,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CompactMetaLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final FontWeight fontWeight;
+  final double alpha;
+
+  const _CompactMetaLine({
+    required this.icon,
+    required this.text,
+    this.fontWeight = FontWeight.w500,
+    this.alpha = 0.92,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = SaveBiteColors.inkLight.withValues(alpha: alpha);
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: fontWeight,
+              height: 1.25,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
