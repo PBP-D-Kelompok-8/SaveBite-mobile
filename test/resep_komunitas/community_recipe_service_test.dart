@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 
 void main() {
   group('CommunityRecipe', () {

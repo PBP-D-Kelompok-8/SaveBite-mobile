@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:savebite_mobile/auth/session_client.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 
 /// Error dari web service resep komunitas, dengan pesan yang ramah pengguna.
 class CommunityRecipeException implements Exception {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
 import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_detail.dart';
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 
 class RecipeCard extends StatelessWidget {
   const RecipeCard({
