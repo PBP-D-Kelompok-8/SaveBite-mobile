@@ -151,7 +151,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
     if (trimmed.isEmpty) {
       return 'Judul permintaan wajib diisi.';
     }
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Judul maksimal 120 karakter.';
     }
     return null;
@@ -162,7 +162,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
     if (trimmed.isEmpty) {
       return 'Nama bahan makanan wajib diisi.';
     }
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Nama bahan makanan maksimal 120 karakter.';
     }
     return null;
@@ -192,7 +192,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   String? _validateLocation(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Lokasi maksimal 120 karakter.';
     }
     return null;
@@ -200,7 +200,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   String? _validateDescription(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.length > 1000) {
+    if (trimmed.characters.length > 1000) {
       return 'Deskripsi maksimal 1.000 karakter.';
     }
     return null;
