@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/request_board/data/dummy_requests.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/providers/request_board_provider.dart';
 import 'package:savebite_mobile/request_board/screens/request_board_page.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 RequestBoardService _createInMemoryService({
@@ -157,10 +159,7 @@ Widget _buildTestApp({
   final provider = RequestBoardProvider(service: service);
 
   return MaterialApp(
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      useMaterial3: true,
-    ),
+    theme: SaveBiteTheme.build(),
     home: MediaQuery(
       data: MediaQueryData(size: size),
       child: RequestBoardPage(provider: provider),
@@ -800,6 +799,94 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(loginCalls, 1);
+    },
+  );
+
+  testWidgets(
+    'Guest CTA opens global LoginPage fallback when onNavigateToLogin is null',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _buildTestApp(size: const Size(375, 812), currentUserId: null),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Masuk untuk Buat Permintaan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Guest mode renders without overflow on 320px at 1.5x textScale',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final service = _createInMemoryService(currentUserId: null);
+      final provider = RequestBoardProvider(service: service);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SaveBiteTheme.build(),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 812),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: RequestBoardPage(provider: provider),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Masuk untuk Buat Permintaan'), findsOneWidget);
+      expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Filter sheet close button discards unapplied edits and sort Terlama applies',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
+      await tester.pumpAndSettle();
+
+      // Buka filter, ketik query lalu tutup dengan tombol X -> tidak diterapkan.
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Beras');
+      await tester.tap(find.byTooltip('Tutup filter'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua status · Terbaru'), findsOneWidget);
+      expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
+
+      // Buka lagi dan ubah urutan ke Terlama -> ringkasan diperbarui.
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terbaru').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terlama').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua status · Terlama'), findsOneWidget);
     },
   );
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/request_board/data/dummy_requests.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
@@ -9,16 +10,14 @@ import 'package:savebite_mobile/request_board/models/request_offer.dart';
 import 'package:savebite_mobile/request_board/screens/request_detail_page.dart';
 import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
 import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 Widget _buildDetailTestApp({
   required Widget child,
   Size size = const Size(360, 800),
 }) {
   return MaterialApp(
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      useMaterial3: true,
-    ),
+    theme: SaveBiteTheme.build(),
     home: MediaQuery(
       data: MediaQueryData(size: size),
       child: child,
@@ -337,6 +336,81 @@ void main() {
 
       expect(find.text('Mode Tamu'), findsOneWidget);
       expect(find.byType(OfferCard), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Delete confirmation dialog cancels cleanly when Batal is tapped',
+    (WidgetTester tester) async {
+      var deleteCalled = false;
+
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: fulfilledOwnedRequest,
+            currentUserId: 1,
+            onDeleteRequest: (_) async {
+              deleteCalled = true;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final deleteBtn = find.widgetWithText(SaveBiteDangerButton, 'Hapus');
+      await tester.ensureVisible(deleteBtn);
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Permintaan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Permintaan?'), findsNothing);
+      expect(deleteCalled, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Guest CTA on detail supports custom onNavigateToLogin and LoginPage fallback',
+    (WidgetTester tester) async {
+      var customLoginCalls = 0;
+
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: ownedOfferedRequest,
+            currentUserId: null,
+            onNavigateToLogin: () => customLoginCalls++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cta = find.text('Masuk untuk Menawarkan Bantuan');
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(customLoginCalls, 1);
+
+      // Tanpa onNavigateToLogin, fallback membuka LoginPage global.
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: ownedOfferedRequest,
+            currentUserId: null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/screens/request_form_page.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 Widget _buildFormTestApp({
   required Widget child,
   Size size = const Size(420, 900),
 }) {
   return MaterialApp(
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      useMaterial3: true,
-    ),
+    theme: SaveBiteTheme.build(),
     home: MediaQuery(
       data: MediaQueryData(size: size),
       child: child,
