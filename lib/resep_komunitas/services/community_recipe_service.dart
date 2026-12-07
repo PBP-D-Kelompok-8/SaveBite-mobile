@@ -55,7 +55,7 @@ class CommunityRecipeService {
         .toList();
   }
 
-  /// GET /api/v3/recipes/<id>/
+  /// GET /api/v3/recipes/id/
   Future<CommunityRecipe> fetchRecipe(int id) async {
     final response = await _getPublic(_detailUri(id));
     return _parseRecipe(response);
@@ -72,7 +72,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// PUT /api/v3/recipes/<id>/ (hanya pemilik resep).
+  /// PUT /api/v3/recipes/id/ (hanya pemilik resep).
   Future<CommunityRecipe> updateRecipe(CommunityRecipe recipe) async {
     final id = recipe.id;
     if (id == null) {
@@ -83,7 +83,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// DELETE /api/v3/recipes/<id>/ (hanya pemilik resep).
+  /// DELETE /api/v3/recipes/id/ (hanya pemilik resep).
   Future<void> deleteRecipe(int id) async {
     final response = await _send('DELETE', _detailUri(id));
     _ensureSuccess(response);
