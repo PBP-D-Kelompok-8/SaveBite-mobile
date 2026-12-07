@@ -5,9 +5,13 @@ import 'package:savebite_mobile/request_board/providers/request_board_provider.d
 import 'package:savebite_mobile/request_board/screens/request_detail_page.dart';
 import 'package:savebite_mobile/request_board/screens/request_form_page.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
+import 'package:savebite_mobile/request_board/theme/request_board_tokens.dart';
 import 'package:savebite_mobile/request_board/widgets/request_card.dart';
 import 'package:savebite_mobile/request_board/widgets/request_filter_bar.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:savebite_mobile/widgets/left_drawer.dart';
+import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 
 /// Halaman utama daftar permintaan bahan makanan pada modul Request Board.
 class RequestBoardPage extends StatefulWidget {
@@ -121,6 +125,14 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
     );
   }
 
+  Future<void> _openLogin(RequestBoardProvider provider) async {
+    await openRequestBoardLogin(
+      context,
+      onNavigateToLogin: widget.onNavigateToLogin,
+      sessionClient: provider.sessionClient,
+    );
+  }
+
   Future<void> _openRequestDetail(
     RequestBoardProvider provider,
     FoodRequest request,
@@ -148,11 +160,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
 
   Future<void> _openCreateForm(RequestBoardProvider provider) async {
     if (!provider.isAuthenticated) {
-      _showSnackBar(
-        'Silakan masuk terlebih dahulu untuk membuat permintaan.',
-        actionLabel: widget.onNavigateToLogin != null ? 'Masuk' : null,
-        onAction: widget.onNavigateToLogin,
-      );
+      await _openLogin(provider);
       return;
     }
 
@@ -198,19 +206,15 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
       value: provider,
       child: Consumer<RequestBoardProvider>(
         builder: (context, board, _) {
-          final colorScheme = Theme.of(context).colorScheme;
-
           return Scaffold(
+            backgroundColor: SaveBiteColors.paper,
             appBar: AppBar(
-              backgroundColor: colorScheme.inversePrimary,
-              title: const Text('Food Rescue Request Board'),
+              title: const Text(
+                'Request Board',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             drawer: const LeftDrawer(),
-            floatingActionButton: FloatingActionButton(
-              tooltip: 'Buat Permintaan Baru',
-              onPressed: () => _openCreateForm(board),
-              child: const Icon(Icons.add),
-            ),
             body: Column(
               children: [
                 if (board.isOfflineCached)
@@ -218,8 +222,9 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                     icon: Icons.cloud_off_rounded,
                     message:
                         'Mode Offline — menampilkan data terakhir tersimpan',
-                    backgroundColor: colorScheme.tertiaryContainer,
-                    foregroundColor: colorScheme.onTertiaryContainer,
+                    backgroundColor: RequestBoardColors.warningSurface,
+                    foregroundColor: RequestBoardColors.warningInk,
+                    borderColor: SaveBiteColors.inkDark,
                     onRetry: board.refresh,
                   )
                 else if (board.hasError && board.requests.isNotEmpty)
@@ -229,15 +234,24 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                         : Icons.error_outline_rounded,
                     message: board.errorMessage ??
                         'Gagal menyegarkan daftar permintaan.',
-                    backgroundColor: colorScheme.errorContainer,
-                    foregroundColor: colorScheme.onErrorContainer,
+                    backgroundColor: SaveBiteColors.errorContainer,
+                    foregroundColor: SaveBiteColors.onErrorContainer,
+                    borderColor: SaveBiteColors.error,
                     onRetry: board.refresh,
                     onLogin: board.isForbiddenError
-                        ? widget.onNavigateToLogin
+                        ? () => _openLogin(board)
                         : null,
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  child: _BoardHeaderSection(
+                    isAuthenticated: board.isAuthenticated,
+                    onCreatePressed: () => _openCreateForm(board),
+                    onLoginPressed: () => _openLogin(board),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: RequestFilterBar(
                     initialQuery: board.query,
                     resetVersion: board.filterResetVersion,
@@ -269,7 +283,9 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
     if (board.isLoading && board.requests.isEmpty) {
       return const Center(
         key: ValueKey('loading'),
-        child: CircularProgressIndicator(),
+        child: CircularProgressIndicator(
+          color: SaveBiteColors.accentDarkGreen,
+        ),
       );
     }
 
@@ -279,7 +295,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
         message: board.errorMessage ?? 'Gagal memuat daftar permintaan.',
         isForbidden: board.isForbiddenError,
         onRetry: board.refresh,
-        onLogin: widget.onNavigateToLogin,
+        onLogin: () => _openLogin(board),
       );
     }
 
@@ -287,6 +303,8 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
     if (requests.isEmpty) {
       return RefreshIndicator(
         key: const ValueKey('empty'),
+        color: SaveBiteColors.accentDarkGreen,
+        backgroundColor: SaveBiteColors.inkLight,
         onRefresh: board.refresh,
         child: _EmptyBoardState(
           hasActiveFilter: board.hasActiveFilter,
@@ -299,27 +317,46 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
 
     return RefreshIndicator(
       key: const ValueKey('list'),
+      color: SaveBiteColors.accentDarkGreen,
+      backgroundColor: SaveBiteColors.inkLight,
       onRefresh: board.refresh,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 600) {
+          final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+          final useSingleColumn = constraints.maxWidth < 600 ||
+              (constraints.maxWidth < 840 && textScale > 1.2);
+
+          if (useSingleColumn) {
             return ListView.builder(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-              itemCount: requests.length + (hasFooter ? 1 : 0),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              itemCount: requests.length + 1 + (hasFooter ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index >= requests.length) {
+                if (index == 0) {
+                  return const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: _BoardListSubheading(),
+                  );
+                }
+
+                final requestIndex = index - 1;
+                if (requestIndex >= requests.length) {
                   return _PaginationFooter(
                     isLoadingMore: board.isLoadingMore,
                     onLoadMore: board.loadNextPage,
                   );
                 }
-                final request = requests[index];
+
+                final request = requests[requestIndex];
+                final isOwner = board.currentUserId != null &&
+                    request.owner.id == board.currentUserId;
+
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: RequestCard(
                     request: request,
+                    isOwnedByCurrentUser: isOwner,
                     onTap: () => _openRequestDetail(board, request),
                   ),
                 );
@@ -327,39 +364,51 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
             );
           }
 
+          final gridCardExtent =
+              396.0 + (textScale > 1.0 ? (textScale - 1.0) * 190.0 : 0.0);
+
           return CustomScrollView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
+                sliver: SliverToBoxAdapter(
+                  child: _BoardListSubheading(),
+                ),
+              ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   16,
-                  4,
+                  0,
                   16,
-                  hasFooter ? 12 : 88,
+                  hasFooter ? 12 : 28,
                 ),
                 sliver: SliverGrid(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final request = requests[index];
+                      final isOwner = board.currentUserId != null &&
+                          request.owner.id == board.currentUserId;
                       return RequestCard(
                         request: request,
+                        isOwnedByCurrentUser: isOwner,
                         onTap: () => _openRequestDetail(board, request),
                       );
                     },
                     childCount: requests.length,
                   ),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    mainAxisExtent: 240,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    mainAxisExtent: gridCardExtent,
                   ),
                 ),
               ),
               if (hasFooter)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                   sliver: SliverToBoxAdapter(
                     child: _PaginationFooter(
                       isLoadingMore: board.isLoadingMore,
@@ -375,11 +424,93 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
   }
 }
 
+class _BoardHeaderSection extends StatelessWidget {
+  final bool isAuthenticated;
+  final VoidCallback onCreatePressed;
+  final VoidCallback onLoginPressed;
+
+  const _BoardHeaderSection({
+    required this.isAuthenticated,
+    required this.onCreatePressed,
+    required this.onLoginPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Food Rescue Request Board',
+          style: TextStyle(
+            color: SaveBiteColors.inkDark,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.2,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Ajukan kebutuhan bahan makanan atau bantu penuhi permintaan komunitas.',
+          style: TextStyle(
+            color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (isAuthenticated)
+          SaveBiteBoardGradientButton(
+            label: 'Buat Permintaan',
+            icon: Icons.add_rounded,
+            onPressed: onCreatePressed,
+          )
+        else
+          SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: SaveBiteColors.primaryButtonGradient,
+                borderRadius: RequestBoardRadii.controlBorder,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SaveBiteGradientButton(
+                  label: 'Masuk untuk Buat Permintaan',
+                  fontSize: 15,
+                  onPressed: onLoginPressed,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _BoardListSubheading extends StatelessWidget {
+  const _BoardListSubheading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      'Daftar Permintaan',
+      style: TextStyle(
+        color: SaveBiteColors.inkDark,
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
 class _BoardNoticeBanner extends StatelessWidget {
   final IconData icon;
   final String message;
   final Color backgroundColor;
   final Color foregroundColor;
+  final Color borderColor;
   final Future<void> Function() onRetry;
   final VoidCallback? onLogin;
 
@@ -388,17 +519,24 @@ class _BoardNoticeBanner extends StatelessWidget {
     required this.message,
     required this.backgroundColor,
     required this.foregroundColor,
+    required this.borderColor,
     required this.onRetry,
     this.onLogin,
   });
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Container(
       width: double.infinity,
-      color: backgroundColor,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: Border(
+          bottom: BorderSide(
+            color: borderColor,
+            width: 1.5,
+          ),
+        ),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
@@ -411,20 +549,30 @@ class _BoardNoticeBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: textTheme.bodySmall?.copyWith(
+              style: TextStyle(
                 color: foregroundColor,
-                fontWeight: FontWeight.w500,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           if (onLogin != null)
             TextButton(
               onPressed: onLogin,
+              style: TextButton.styleFrom(
+                foregroundColor: foregroundColor,
+                textStyle: const TextStyle(fontWeight: FontWeight.w700),
+              ),
               child: const Text('Masuk'),
             ),
           TextButton(
             onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: foregroundColor,
+              textStyle: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             child: const Text('Coba Lagi'),
           ),
         ],
@@ -451,12 +599,15 @@ class _PaginationFooter extends StatelessWidget {
             ? const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: SaveBiteColors.accentDarkGreen,
+                ),
               )
-            : OutlinedButton.icon(
+            : SaveBiteOutlinedButton(
+                label: 'Muat Lebih Banyak',
+                icon: Icons.expand_more,
                 onPressed: onLoadMore,
-                icon: const Icon(Icons.expand_more),
-                label: const Text('Muat Lebih Banyak'),
               ),
       ),
     );
@@ -479,60 +630,72 @@ class _ErrorBoardState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isForbidden
-                  ? Icons.lock_outline_rounded
-                  : Icons.error_outline_rounded,
-              size: 56,
-              color: colorScheme.error,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              isForbidden
-                  ? 'Sesi diperlukan untuk melihat data ini'
-                  : 'Gagal memuat Request Board',
-              style: textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+        padding: const EdgeInsets.all(20),
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(maxWidth: 460),
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: SaveBiteColors.inkLight,
+            borderRadius: RequestBoardRadii.cardBorder,
+            border: Border.fromBorderSide(RequestBoardBorders.cardSide),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isForbidden
+                    ? Icons.lock_outline_rounded
+                    : Icons.error_outline_rounded,
+                size: 52,
+                color: SaveBiteColors.error,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba Lagi'),
+              const SizedBox(height: 12),
+              Text(
+                isForbidden
+                    ? 'Sesi diperlukan untuk melihat data ini'
+                    : 'Gagal memuat Request Board',
+                style: const TextStyle(
+                  color: SaveBiteColors.inkDark,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                 ),
-                if (isForbidden && onLogin != null)
-                  OutlinedButton.icon(
-                    onPressed: onLogin,
-                    icon: const Icon(Icons.login),
-                    label: const Text('Masuk'),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: TextStyle(
+                  color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  SaveBiteSolidButton(
+                    label: 'Coba Lagi',
+                    icon: Icons.refresh,
+                    fullWidth: false,
+                    onPressed: onRetry,
                   ),
-              ],
-            ),
-          ],
+                  if (isForbidden && onLogin != null)
+                    SaveBiteOutlinedButton(
+                      label: 'Masuk',
+                      icon: Icons.login,
+                      onPressed: onLogin,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -550,9 +713,6 @@ class _EmptyBoardState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -561,44 +721,58 @@ class _EmptyBoardState extends StatelessWidget {
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.inbox_outlined,
-                      size: 56,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      hasActiveFilter
-                          ? 'Tidak ada permintaan yang cocok'
-                          : 'Belum ada permintaan bahan makanan',
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                padding: const EdgeInsets.all(20),
+                child: Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  padding: const EdgeInsets.all(24),
+                  decoration: const BoxDecoration(
+                    color: SaveBiteColors.inkLight,
+                    borderRadius: RequestBoardRadii.cardBorder,
+                    border: Border.fromBorderSide(RequestBoardBorders.cardSide),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.inbox_outlined,
+                        size: 52,
+                        color: SaveBiteColors.line,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      hasActiveFilter
-                          ? 'Coba ubah kata kunci pencarian atau filter status.'
-                          : 'Permintaan bahan makanan yang dibuat komunitas akan muncul di sini.',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      const SizedBox(height: 12),
+                      Text(
+                        hasActiveFilter
+                            ? 'Tidak ada permintaan yang cocok'
+                            : 'Belum ada permintaan bahan makanan',
+                        style: const TextStyle(
+                          color: SaveBiteColors.inkDark,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                    if (hasActiveFilter) ...[
-                      const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: onResetFilters,
-                        icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text('Reset Filter'),
+                      const SizedBox(height: 6),
+                      Text(
+                        hasActiveFilter
+                            ? 'Coba ubah kata kunci pencarian atau filter status.'
+                            : 'Permintaan bahan makanan yang dibuat komunitas akan muncul di sini.',
+                        style: TextStyle(
+                          color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
+                          fontSize: 14,
+                          height: 1.4,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
+                      if (hasActiveFilter) ...[
+                        const SizedBox(height: 18),
+                        SaveBiteOutlinedButton(
+                          label: 'Reset Filter',
+                          icon: Icons.filter_alt_off_outlined,
+                          onPressed: onResetFilters,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

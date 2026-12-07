@@ -321,7 +321,9 @@ void main() {
     expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsNothing);
   });
 
-  testWidgets('Tapping FAB opens RequestFormPage and adds created request', (
+  testWidgets(
+      'Tapping Buat Permintaan CTA opens RequestFormPage and adds created request',
+      (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -332,7 +334,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.text('Buat Permintaan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Buat Permintaan Baru'), findsOneWidget);
@@ -484,7 +486,7 @@ void main() {
       await tester.tap(find.text('Terpenuhi').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.text('Buat Permintaan'));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -697,6 +699,75 @@ void main() {
 
       expect(find.text('Server sedang sibuk.'), findsNothing);
       expect(find.text('Permintaan Setelah Coba Lagi'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Adaptive textScale (1.5x) renders without overflow on 320px and falls back to ListView on 600px',
+    (WidgetTester tester) async {
+      for (final width in [320.0, 600.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        SharedPreferences.setMockInitialValues({});
+        final service = _createInMemoryService(currentUserId: 1);
+        final provider = RequestBoardProvider(service: service);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: const TextScaler.linear(1.5),
+              ),
+              child: RequestBoardPage(provider: provider),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ListView), findsOneWidget);
+        expect(find.byType(SliverGrid), findsNothing);
+        expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'Guest CTA button triggers onNavigateToLogin callback',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      final service = _createInMemoryService(currentUserId: null);
+      final provider = RequestBoardProvider(service: service);
+      var loginCalls = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(375, 812)),
+            child: RequestBoardPage(
+              provider: provider,
+              onNavigateToLogin: () => loginCalls++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final guestCta = find.text('Masuk untuk Buat Permintaan');
+      expect(guestCta, findsOneWidget);
+      await tester.tap(guestCta);
+      await tester.pumpAndSettle();
+
+      expect(loginCalls, 1);
     },
   );
 }
