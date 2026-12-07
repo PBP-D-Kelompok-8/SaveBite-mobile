@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
 enum CommunityRecipeStatus { initial, loading, success, error }
