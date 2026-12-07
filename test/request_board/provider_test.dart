@@ -510,6 +510,60 @@ void main() {
         'Terjadi kesalahan saat memproses respons server.',
       );
     });
+
+    test(
+        'offline search or status filter does not fall back to raw public cache',
+        () async {
+      var shouldFail = false;
+
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((_) async {
+          if (shouldFail) {
+            throw http.ClientException('No internet');
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+              'results': [_requestJson(101, 'Publik Halaman 1')],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.success);
+      expect(provider.requests.single.title, 'Publik Halaman 1');
+
+      shouldFail = true;
+      await provider.setSearchQuery('beras');
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isOfflineCached, isFalse);
+      expect(provider.requests, isEmpty);
+
+      await provider.resetFilters();
+      expect(provider.boardStatus, RequestBoardStatus.offlineCached);
+      expect(provider.requests.single.title, 'Publik Halaman 1');
+
+      await provider.setStatusFilter('fulfilled');
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isOfflineCached, isFalse);
+      expect(provider.requests, isEmpty);
+
+      await provider.resetFilters();
+      await provider.setSort('oldest');
+      expect(provider.boardStatus, RequestBoardStatus.error);
+      expect(provider.isOfflineCached, isFalse);
+      expect(provider.requests, isEmpty);
+    });
   });
 }
 

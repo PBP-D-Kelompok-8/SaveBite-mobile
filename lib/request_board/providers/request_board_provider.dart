@@ -79,6 +79,8 @@ class RequestBoardProvider extends ChangeNotifier {
   int get filterResetVersion => _filterResetVersion;
   bool get hasActiveFilter =>
       _query.trim().isNotEmpty || _selectedStatus != null || _mineOnly;
+  bool get _isDefaultPublicQuery =>
+      !_mineOnly && !hasActiveFilter && _selectedSort == 'newest';
 
   SaveBiteSessionClient get sessionClient => service.sessionClient;
   int? get currentUserId => service.sessionClient.currentUserId;
@@ -104,15 +106,25 @@ class RequestBoardProvider extends ChangeNotifier {
 
     // Batalkan efek respons lama dan segarkan board sesuai akun/tamu baru.
     _requestGeneration++;
-    loadRequests(showLoading: true);
+    loadRequests(showLoading: true, clearExisting: true);
   }
 
   /// Memuat ulang daftar dari halaman 1 dengan parameter filter aktif saat ini.
-  Future<void> loadRequests({bool showLoading = true}) async {
+  Future<void> loadRequests({
+    bool showLoading = true,
+    bool clearExisting = false,
+  }) async {
     final generation = ++_requestGeneration;
     _isLoadingMore = false;
     _errorMessage = null;
     _isForbiddenError = false;
+
+    if (clearExisting) {
+      _requests = [];
+      _currentPage = 1;
+      _totalPages = 1;
+      _totalCount = 0;
+    }
 
     if (showLoading) {
       _boardStatus = RequestBoardStatus.loading;
@@ -139,16 +151,13 @@ class RequestBoardProvider extends ChangeNotifier {
       _notify();
 
       // Simpan cache offline hanya untuk halaman 1 publik (`mine == false`).
-      if (!_mineOnly &&
-          _query.trim().isEmpty &&
-          _selectedStatus == null &&
-          _selectedSort == 'newest') {
+      if (_isDefaultPublicQuery) {
         await _savePublicPage1Cache(response.results);
       }
     } on RequestBoardNetworkException catch (e) {
       if (_disposed || generation != _requestGeneration) return;
 
-      if (!_mineOnly) {
+      if (_isDefaultPublicQuery) {
         final cached = await _loadPublicPage1Cache();
         if (_disposed || generation != _requestGeneration) return;
 
@@ -188,7 +197,8 @@ class RequestBoardProvider extends ChangeNotifier {
   }
 
   /// Menarik ulang data terbaru (*pull-to-refresh* / tombol "Coba Lagi").
-  Future<void> refresh() => loadRequests(showLoading: _requests.isEmpty);
+  Future<void> refresh() =>
+      loadRequests(showLoading: _requests.isEmpty, clearExisting: false);
 
   /// Memuat halaman berikutnya (`page + 1`) hanya bila `currentPage < totalPages`.
   /// Jika server merespons `404` (halaman di luar rentang), daftar dimuat ulang
@@ -253,13 +263,13 @@ class RequestBoardProvider extends ChangeNotifier {
         trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
     if (bounded == _query) return Future.value();
     _query = bounded;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setStatusFilter(String? status) {
     if (status == _selectedStatus) return Future.value();
     _selectedStatus = status;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setMineOnly(bool mine) {
@@ -268,13 +278,13 @@ class RequestBoardProvider extends ChangeNotifier {
     }
     if (mine == _mineOnly) return Future.value();
     _mineOnly = mine;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setSort(String sort) {
     if (sort == _selectedSort) return Future.value();
     _selectedSort = sort;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> resetFilters() {
@@ -283,7 +293,7 @@ class RequestBoardProvider extends ChangeNotifier {
     _mineOnly = false;
     _selectedSort = 'newest';
     _filterResetVersion++;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   bool _matchesActiveFilters(FoodRequest request) {

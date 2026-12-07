@@ -615,4 +615,88 @@ void main() {
       expect(find.text('Judul Awal Board'), findsNothing);
     },
   );
+
+  testWidgets(
+    'Failed refresh keeps existing list visible and shows error banner with retry',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues({});
+      var failRefresh = false;
+      var currentTitle = 'Permintaan Awal Tersedia';
+
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          if (failRefresh) {
+            return http.Response(
+              jsonEncode({'detail': 'Server sedang sibuk.'}),
+              503,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+              'results': [
+                FoodRequest(
+                  id: 801,
+                  owner: const RequestOwner(id: 2, displayName: 'Warga Tebet'),
+                  title: currentTitle,
+                  foodItem: 'Beras',
+                  quantity: '2.00',
+                  unit: 'kg',
+                  description: '',
+                  location: 'Tebet',
+                  status: 'pending',
+                  effectiveStatus: 'pending',
+                  offerCount: 0,
+                  hasOffered: false,
+                  createdAt: DateTime.utc(2026, 11, 20),
+                  updatedAt: DateTime.utc(2026, 11, 20),
+                ).toCacheJson(),
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 900)),
+            child: RequestBoardPage(provider: provider),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Permintaan Awal Tersedia'), findsOneWidget);
+
+      failRefresh = true;
+      await provider.refresh();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Permintaan Awal Tersedia'), findsOneWidget);
+      expect(find.text('Server sedang sibuk.'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Coba Lagi'), findsOneWidget);
+
+      failRefresh = false;
+      currentTitle = 'Permintaan Setelah Coba Lagi';
+      await tester.tap(find.widgetWithText(TextButton, 'Coba Lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server sedang sibuk.'), findsNothing);
+      expect(find.text('Permintaan Setelah Coba Lagi'), findsOneWidget);
+    },
+  );
 }

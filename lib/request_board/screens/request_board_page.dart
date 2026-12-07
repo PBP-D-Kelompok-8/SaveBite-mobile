@@ -214,7 +214,28 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
             body: Column(
               children: [
                 if (board.isOfflineCached)
-                  _OfflineCacheBanner(onRetry: board.refresh),
+                  _BoardNoticeBanner(
+                    icon: Icons.cloud_off_rounded,
+                    message:
+                        'Mode Offline — menampilkan data terakhir tersimpan',
+                    backgroundColor: colorScheme.tertiaryContainer,
+                    foregroundColor: colorScheme.onTertiaryContainer,
+                    onRetry: board.refresh,
+                  )
+                else if (board.hasError && board.requests.isNotEmpty)
+                  _BoardNoticeBanner(
+                    icon: board.isForbiddenError
+                        ? Icons.lock_outline_rounded
+                        : Icons.error_outline_rounded,
+                    message: board.errorMessage ??
+                        'Gagal menyegarkan daftar permintaan.',
+                    backgroundColor: colorScheme.errorContainer,
+                    foregroundColor: colorScheme.onErrorContainer,
+                    onRetry: board.refresh,
+                    onLogin: board.isForbiddenError
+                        ? widget.onNavigateToLogin
+                        : null,
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: RequestFilterBar(
@@ -354,38 +375,54 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
   }
 }
 
-class _OfflineCacheBanner extends StatelessWidget {
+class _BoardNoticeBanner extends StatelessWidget {
+  final IconData icon;
+  final String message;
+  final Color backgroundColor;
+  final Color foregroundColor;
   final Future<void> Function() onRetry;
+  final VoidCallback? onLogin;
 
-  const _OfflineCacheBanner({required this.onRetry});
+  const _BoardNoticeBanner({
+    required this.icon,
+    required this.message,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    required this.onRetry,
+    this.onLogin,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
       width: double.infinity,
-      color: colorScheme.tertiaryContainer,
+      color: backgroundColor,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
           Icon(
-            Icons.cloud_off_rounded,
+            icon,
             size: 20,
-            color: colorScheme.onTertiaryContainer,
+            color: foregroundColor,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Mode Offline — menampilkan data terakhir tersimpan',
+              message,
               style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onTertiaryContainer,
+                color: foregroundColor,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ),
           const SizedBox(width: 8),
+          if (onLogin != null)
+            TextButton(
+              onPressed: onLogin,
+              child: const Text('Masuk'),
+            ),
           TextButton(
             onPressed: onRetry,
             child: const Text('Coba Lagi'),
