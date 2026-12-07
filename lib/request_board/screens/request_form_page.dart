@@ -4,7 +4,10 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/services/idempotency_draft_store.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
+import 'package:savebite_mobile/request_board/theme/request_board_tokens.dart';
 import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 /// Exception untuk error validasi per field dari server (`400 Bad Request`).
 class RequestFormValidationException implements Exception {
@@ -83,12 +86,22 @@ class _RequestFormPageState extends State<RequestFormPage> {
   Map<String, String> _serverErrors = {};
   String? _generalError;
   bool _isSubmitting = false;
+  bool _allowPop = false;
 
   late String _idempotencyKey;
   FoodRequestCreatePayload? _lockedPayload;
   PendingRequestDraftStore? _draftStore;
 
   DateTime get _now => (widget.nowProvider ?? DateTime.now)();
+
+  bool get _isDirty =>
+      _titleController.text.trim().isNotEmpty ||
+      _foodItemController.text.trim().isNotEmpty ||
+      _quantityController.text.trim().isNotEmpty ||
+      _selectedUnit != null ||
+      _locationController.text.trim().isNotEmpty ||
+      _descriptionController.text.trim().isNotEmpty ||
+      _expiresAt != null;
 
   String _nextUuid() =>
       (widget.idempotencyKeyGenerator ?? generateUuidV4)();
@@ -456,7 +469,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       // status == null (404): hasil masih belum pasti -> pertahankan key & payload.
       setState(() {
         _generalError =
-            'Hasil pengiriman belum pasti karena gangguan jaringan. Tekan "Kirim Permintaan" untuk mencoba ulang dengan data yang sama.';
+            'Hasil pengiriman belum pasti karena gangguan jaringan. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
         _isSubmitting = false;
       });
     } catch (_) {
@@ -464,7 +477,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       // Lookup juga gagal jaringan -> pertahankan key & payload untuk retry.
       setState(() {
         _generalError =
-            'Koneksi terputus saat memeriksa status pengiriman. Tekan "Kirim Permintaan" untuk mencoba ulang dengan data yang sama.';
+            'Koneksi terputus saat memeriksa status pengiriman. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
         _isSubmitting = false;
       });
     }
@@ -485,372 +498,665 @@ class _RequestFormPageState extends State<RequestFormPage> {
     });
   }
 
+  Future<void> _handleBackAttempt() async {
+    if (_isSubmitting) return;
+
+    if (!_isDirty) {
+      if (!mounted) return;
+      setState(() => _allowPop = true);
+      Navigator.of(context).pop();
+      return;
+    }
+
+    final shouldDiscard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: SaveBiteColors.inkLight,
+        shape: const RoundedRectangleBorder(
+          borderRadius: RequestBoardRadii.dialogBorder,
+          side: RequestBoardBorders.cardSide,
+        ),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Buang Draf Permintaan?',
+                  style: TextStyle(
+                    color: SaveBiteColors.inkDark,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _lockedPayload != null
+                      ? 'Perubahan yang belum terkirim dan draf idempoten akan dihapus jika Anda keluar sekarang.'
+                      : 'Data formulir yang sudah Anda isi belum disimpan dan akan hilang jika Anda keluar.',
+                  style: const TextStyle(
+                    color: SaveBiteColors.inkDark,
+                    fontSize: 14,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  runSpacing: 10,
+                  children: [
+                    SaveBiteOutlinedButton(
+                      label: 'Lanjut Mengisi',
+                      borderColor: SaveBiteColors.inkDark,
+                      foregroundColor: SaveBiteColors.inkDark,
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                    ),
+                    SaveBiteDangerButton(
+                      label: 'Buang Draf',
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (shouldDiscard == true && mounted) {
+      await _draftStore?.clear();
+      _lockedPayload = null;
+      if (!mounted) return;
+      setState(() => _allowPop = true);
+      Navigator.of(context).pop();
+    }
+  }
+
+  InputDecoration _formInputDecoration({
+    required String labelText,
+    required String hintText,
+    String? errorText,
+    String? helperText,
+    bool alignLabelWithHint = false,
+  }) {
+    return SaveBiteTheme.inputDecoration(
+      hintText: hintText,
+      errorText: errorText,
+    ).copyWith(
+      labelText: labelText,
+      labelStyle: const TextStyle(
+        color: SaveBiteColors.inkDark,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+      floatingLabelStyle: const TextStyle(
+        color: SaveBiteColors.accentDarkGreen,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+      ),
+      hintStyle: TextStyle(
+        color: SaveBiteColors.inkDark.withValues(alpha: 0.5),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
+      helperText: helperText,
+      helperMaxLines: 2,
+      helperStyle: TextStyle(
+        color: SaveBiteColors.inkDark.withValues(alpha: 0.72),
+        fontSize: 12,
+      ),
+      alignLabelWithHint: alignLabelWithHint,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final expiresErrorText = _expiresAtLocalError ?? _serverErrors['expires_at'];
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: colorScheme.inversePrimary,
-        title: const Text('Buat Permintaan Baru'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_lockedPayload != null && _generalError == null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.sync_problem_outlined,
-                            color: colorScheme.onSecondaryContainer,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Melanjutkan pengajuan sebelumnya dengan kunci idempotensi yang sama.',
-                              style: TextStyle(
-                                color: colorScheme.onSecondaryContainer,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (_generalError != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            color: colorScheme.onErrorContainer,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _generalError!,
-                              style: TextStyle(
-                                color: colorScheme.onErrorContainer,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  Stepper(
-                    physics: const NeverScrollableScrollPhysics(),
-                    currentStep: _currentStep,
-                    onStepTapped: (step) {
-                      if (_isSubmitting) return;
-                      if (step == 1 && !_validateStep1()) return;
-                      setState(() => _currentStep = step);
-                    },
-                    onStepContinue: () {
-                      if (_currentStep == 0) {
-                        if (_validateStep1()) {
-                          setState(() => _currentStep = 1);
-                        }
-                      } else {
-                        _handleSubmit();
-                      }
-                    },
-                    onStepCancel: () {
-                      if (_currentStep == 0) {
-                        Navigator.of(context).pop();
-                      } else {
-                        setState(() => _currentStep = 0);
-                      }
-                    },
-                    controlsBuilder: (context, details) {
-                      final isLastStep = details.stepIndex == 1;
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.icon(
-                              onPressed:
-                                  _isSubmitting ? null : details.onStepContinue,
-                              icon: _isSubmitting && isLastStep
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Icon(
-                                      isLastStep
-                                          ? Icons.send_outlined
-                                          : Icons.arrow_forward,
-                                    ),
-                              label: Text(
-                                isLastStep ? 'Kirim Permintaan' : 'Lanjut',
-                              ),
-                            ),
-                            OutlinedButton(
-                              onPressed:
-                                  _isSubmitting ? null : details.onStepCancel,
-                              child: Text(isLastStep ? 'Kembali' : 'Batal'),
-                            ),
-                          ],
+    return PopScope<FoodRequest?>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackAttempt();
+      },
+      child: Scaffold(
+        backgroundColor: SaveBiteColors.paper,
+        appBar: AppBar(
+          title: const Text(
+            'Buat Permintaan Baru',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: SaveBiteColors.inkLight,
+                    borderRadius: RequestBoardRadii.panelBorder,
+                    border: Border.fromBorderSide(RequestBoardBorders.panelSide),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Buat Permintaan Bantuan Makanan',
+                        style: TextStyle(
+                          color: SaveBiteColors.inkDark,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
                         ),
-                      );
-                    },
-                    steps: [
-                      Step(
-                        title: const Text('Detail Bahan'),
-                        subtitle: const Text(
-                          'Judul, bahan makanan, jumlah, dan satuan',
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Lengkapi detail bahan makanan dalam 2 langkah ringkas.',
+                        style: TextStyle(
+                          color: SaveBiteColors.inkDark.withValues(alpha: 0.78),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
                         ),
-                        isActive: _currentStep >= 0,
-                        state: _currentStep > 0
-                            ? StepState.complete
-                            : StepState.indexed,
-                        content: Form(
-                          key: _step1FormKey,
-                          child: Column(
+                      ),
+                      const SizedBox(height: 14),
+                      if (_lockedPayload != null && _generalError == null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: RequestBoardColors.warningSurface,
+                            borderRadius: RequestBoardRadii.controlBorder,
+                            border: Border.all(
+                              color: SaveBiteColors.inkDark,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Row(
                             children: [
-                              const SizedBox(height: 4),
-                              TextFormField(
-                                controller: _titleController,
-                                maxLength: 120,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  labelText: 'Judul Permintaan *',
-                                  hintText:
-                                      'Contoh: Butuh Beras Putih untuk Dapur Umum',
-                                  border: const OutlineInputBorder(),
-                                  errorText: _serverErrors['title'],
-                                ),
-                                validator: _validateTitle,
-                                onChanged: (_) => _clearServerError('title'),
+                              Icon(
+                                Icons.sync_problem_outlined,
+                                color: RequestBoardColors.warningInk,
                               ),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                controller: _foodItemController,
-                                maxLength: 120,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  labelText: 'Nama Bahan Makanan *',
-                                  hintText: 'Contoh: Beras Putih Medium',
-                                  border: const OutlineInputBorder(),
-                                  errorText: _serverErrors['food_item'],
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Melanjutkan pengajuan sebelumnya dengan kunci idempotensi yang sama.',
+                                  style: TextStyle(
+                                    color: RequestBoardColors.warningInk,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                                validator: _validateFoodItem,
-                                onChanged: (_) =>
-                                    _clearServerError('food_item'),
-                              ),
-                              const SizedBox(height: 12),
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final qtyField = TextFormField(
-                                    controller: _quantityController,
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                    textInputAction: TextInputAction.next,
-                                    decoration: InputDecoration(
-                                      labelText: 'Jumlah *',
-                                      hintText: '0.01 - 999999.99',
-                                      border: const OutlineInputBorder(),
-                                      errorText: _serverErrors['quantity'],
-                                    ),
-                                    validator: _validateQuantity,
-                                    onChanged: (_) =>
-                                        _clearServerError('quantity'),
-                                  );
-
-                                  final unitField =
-                                      DropdownButtonFormField<String>(
-                                    initialValue: _selectedUnit,
-                                    isExpanded: true,
-                                    decoration: InputDecoration(
-                                      labelText: 'Satuan *',
-                                      border: const OutlineInputBorder(),
-                                      errorText: _serverErrors['unit'],
-                                    ),
-                                    items: unitChoices
-                                        .map(
-                                          (unit) => DropdownMenuItem<String>(
-                                            value: unit,
-                                            child: Text(unit),
-                                          ),
-                                        )
-                                        .toList(),
-                                    validator: _validateUnit,
-                                    onChanged: (value) {
-                                      setState(() {
-                                        _selectedUnit = value;
-                                        _serverErrors.remove('unit');
-                                        _generalError = null;
-                                      });
-                                    },
-                                  );
-
-                                  if (constraints.maxWidth < 420) {
-                                    return Column(
-                                      children: [
-                                        qtyField,
-                                        const SizedBox(height: 12),
-                                        unitField,
-                                      ],
-                                    );
-                                  }
-
-                                  return Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(child: qtyField),
-                                      const SizedBox(width: 12),
-                                      Expanded(child: unitField),
-                                    ],
-                                  );
-                                },
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      Step(
-                        title: const Text('Lokasi, Deskripsi, & Tenggat'),
-                        subtitle: const Text(
-                          'Informasi tambahan dan ringkasan',
-                        ),
-                        isActive: _currentStep >= 1,
-                        content: Form(
-                          key: _step2FormKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                        const SizedBox(height: 12),
+                      ],
+                      if (_generalError != null) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: SaveBiteColors.errorContainer,
+                            borderRadius: RequestBoardRadii.controlBorder,
+                            border: Border.all(
+                              color: SaveBiteColors.error,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
                             children: [
-                              const SizedBox(height: 4),
-                              TextFormField(
-                                controller: _locationController,
-                                maxLength: 120,
-                                textInputAction: TextInputAction.next,
-                                decoration: InputDecoration(
-                                  labelText: 'Lokasi (Opsional)',
-                                  hintText: 'Contoh: Menteng, Jakarta Pusat',
-                                  border: const OutlineInputBorder(),
-                                  errorText: _serverErrors['location'],
-                                ),
-                                validator: _validateLocation,
-                                onChanged: (_) => _clearServerError('location'),
+                              const Icon(
+                                Icons.error_outline,
+                                color: SaveBiteColors.onErrorContainer,
                               ),
-                              const SizedBox(height: 12),
-                              TextFormField(
-                                controller: _descriptionController,
-                                maxLength: 1000,
-                                maxLines: 3,
-                                decoration: InputDecoration(
-                                  labelText: 'Deskripsi (Opsional)',
-                                  hintText:
-                                      'Tambahkan detail kebutuhan atau catatan penjemputan...',
-                                  alignLabelWithHint: true,
-                                  border: const OutlineInputBorder(),
-                                  errorText: _serverErrors['description'],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _generalError!,
+                                  style: const TextStyle(
+                                    color: SaveBiteColors.onErrorContainer,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                                validator: _validateDescription,
-                                onChanged: (_) =>
-                                    _clearServerError('description'),
                               ),
-                              const SizedBox(height: 12),
-                              InputDecorator(
-                                decoration: InputDecoration(
-                                  labelText: 'Tenggat Waktu (Opsional)',
-                                  border: const OutlineInputBorder(),
-                                  errorText: expiresErrorText,
-                                  helperText:
-                                      'Jika dikosongkan, server otomatis memberi tenggat +24 jam.',
-                                  helperMaxLines: 2,
-                                ),
-                                child: Row(
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: Theme.of(context).colorScheme.copyWith(
+                                primary: SaveBiteColors.accentDarkGreen,
+                                onPrimary: SaveBiteColors.inkLight,
+                                surface: SaveBiteColors.inkLight,
+                                onSurface: SaveBiteColors.inkDark,
+                              ),
+                        ),
+                        child: Stepper(
+                          physics: const NeverScrollableScrollPhysics(),
+                          margin: EdgeInsets.zero,
+                          currentStep: _currentStep,
+                          onStepTapped: (step) {
+                            if (_isSubmitting) return;
+                            if (step == 1 && !_validateStep1()) return;
+                            setState(() => _currentStep = step);
+                          },
+                          onStepContinue: () {
+                            if (_currentStep == 0) {
+                              if (_validateStep1()) {
+                                setState(() => _currentStep = 1);
+                              }
+                            } else {
+                              _handleSubmit();
+                            }
+                          },
+                          onStepCancel: () {
+                            if (_currentStep == 0) {
+                              _handleBackAttempt();
+                            } else {
+                              setState(() => _currentStep = 0);
+                            }
+                          },
+                          controlsBuilder: (context, details) {
+                            final isLastStep = details.stepIndex == 1;
+                            if (isLastStep) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 18),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Expanded(
-                                      child: Text(
-                                        _expiresAt != null
-                                            ? formatRequestDateTime(_expiresAt!)
-                                            : 'Default (+24 jam dari pembuatan)',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(
-                                              color: _expiresAt != null
-                                                  ? colorScheme.onSurface
-                                                  : colorScheme
-                                                      .onSurfaceVariant,
-                                            ),
-                                      ),
+                                    SaveBiteBoardGradientButton(
+                                      label: 'Simpan Permintaan',
+                                      icon: Icons.check_circle_outline_rounded,
+                                      isLoading: _isSubmitting,
+                                      onPressed: _isSubmitting
+                                          ? null
+                                          : details.onStepContinue,
                                     ),
-                                    if (_expiresAt != null)
-                                      IconButton(
-                                        tooltip: 'Hapus Tenggat',
-                                        onPressed: () {
-                                          setState(() {
-                                            _expiresAt = null;
-                                            _expiresAtLocalError = null;
-                                            _serverErrors.remove('expires_at');
-                                          });
-                                        },
-                                        icon: const Icon(Icons.close),
+                                    const SizedBox(height: 10),
+                                    SaveBiteOutlinedButton(
+                                      label: 'Kembali',
+                                      fullWidth: true,
+                                      borderColor: SaveBiteColors.inkDark,
+                                      foregroundColor: SaveBiteColors.inkDark,
+                                      onPressed: _isSubmitting
+                                          ? null
+                                          : details.onStepCancel,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 18),
+                              child: Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  SaveBiteSolidButton(
+                                    label: 'Lanjut',
+                                    icon: Icons.arrow_forward,
+                                    fullWidth: false,
+                                    onPressed: _isSubmitting
+                                        ? null
+                                        : details.onStepContinue,
+                                  ),
+                                  SaveBiteOutlinedButton(
+                                    label: 'Batal',
+                                    borderColor: SaveBiteColors.inkDark,
+                                    foregroundColor: SaveBiteColors.inkDark,
+                                    onPressed: _isSubmitting
+                                        ? null
+                                        : details.onStepCancel,
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          steps: [
+                            Step(
+                              title: const Text(
+                                'Detail Bahan',
+                                style: TextStyle(
+                                  color: SaveBiteColors.inkDark,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Judul, bahan makanan, jumlah, dan satuan',
+                                style: TextStyle(
+                                  color: SaveBiteColors.inkDark
+                                      .withValues(alpha: 0.75),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              isActive: _currentStep >= 0,
+                              state: _currentStep > 0
+                                  ? StepState.complete
+                                  : StepState.indexed,
+                              content: Form(
+                                key: _step1FormKey,
+                                child: Column(
+                                  children: [
+                                    const SizedBox(height: 6),
+                                    TextFormField(
+                                      controller: _titleController,
+                                      maxLength: 120,
+                                      textInputAction: TextInputAction.next,
+                                      style: const TextStyle(
+                                        color: SaveBiteColors.inkDark,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
                                       ),
-                                    TextButton.icon(
-                                      onPressed: _pickExpiresAt,
-                                      icon: const Icon(
-                                        Icons.calendar_today_outlined,
-                                        size: 18,
+                                      decoration: _formInputDecoration(
+                                        labelText: 'Judul Permintaan *',
+                                        hintText:
+                                            'Contoh: Butuh Beras Putih untuk Dapur Umum',
+                                        helperText:
+                                            'Ringkas & jelas, maksimal 120 karakter.',
+                                        errorText: _serverErrors['title'],
                                       ),
-                                      label: Text(
-                                        _expiresAt != null ? 'Ubah' : 'Pilih',
+                                      validator: _validateTitle,
+                                      onChanged: (_) =>
+                                          _clearServerError('title'),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    TextFormField(
+                                      controller: _foodItemController,
+                                      maxLength: 120,
+                                      textInputAction: TextInputAction.next,
+                                      style: const TextStyle(
+                                        color: SaveBiteColors.inkDark,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
                                       ),
+                                      decoration: _formInputDecoration(
+                                        labelText: 'Nama Bahan Makanan *',
+                                        hintText: 'Contoh: Beras Putih Medium',
+                                        helperText:
+                                            'Sebutkan jenis bahan makanan yang dibutuhkan.',
+                                        errorText: _serverErrors['food_item'],
+                                      ),
+                                      validator: _validateFoodItem,
+                                      onChanged: (_) =>
+                                          _clearServerError('food_item'),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final qtyField = TextFormField(
+                                          controller: _quantityController,
+                                          keyboardType: const TextInputType
+                                              .numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                          textInputAction: TextInputAction.next,
+                                          style: const TextStyle(
+                                            color: SaveBiteColors.inkDark,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          decoration: _formInputDecoration(
+                                            labelText: 'Jumlah *',
+                                            hintText: '0.01 - 999999.99',
+                                            helperText:
+                                                'Maksimal 2 angka desimal.',
+                                            errorText:
+                                                _serverErrors['quantity'],
+                                          ),
+                                          validator: _validateQuantity,
+                                          onChanged: (_) =>
+                                              _clearServerError('quantity'),
+                                        );
+
+                                        final unitField =
+                                            DropdownButtonFormField<String>(
+                                          initialValue: _selectedUnit,
+                                          isExpanded: true,
+                                          dropdownColor:
+                                              SaveBiteColors.inkLight,
+                                          style: const TextStyle(
+                                            color: SaveBiteColors.inkDark,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                          decoration: _formInputDecoration(
+                                            labelText: 'Satuan *',
+                                            hintText: 'Pilih satuan',
+                                            helperText:
+                                                'Pilih satuan sesuai bahan.',
+                                            errorText: _serverErrors['unit'],
+                                          ),
+                                          items: unitChoices
+                                              .map(
+                                                (unit) =>
+                                                    DropdownMenuItem<String>(
+                                                  value: unit,
+                                                  child: Text(unit),
+                                                ),
+                                              )
+                                              .toList(),
+                                          validator: _validateUnit,
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _selectedUnit = value;
+                                              _serverErrors.remove('unit');
+                                              _generalError = null;
+                                            });
+                                          },
+                                        );
+
+                                        if (constraints.maxWidth < 420) {
+                                          return Column(
+                                            children: [
+                                              qtyField,
+                                              const SizedBox(height: 14),
+                                              unitField,
+                                            ],
+                                          );
+                                        }
+
+                                        return Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Expanded(child: qtyField),
+                                            const SizedBox(width: 12),
+                                            Expanded(child: unitField),
+                                          ],
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              _SummaryCard(
-                                title: _titleController.text.trim(),
-                                foodItem: _foodItemController.text.trim(),
-                                quantity: _quantityController.text.trim(),
-                                unit: _selectedUnit ?? '-',
-                                location: _locationController.text.trim(),
-                                expiresAtLabel: _expiresAt != null
-                                    ? formatRequestDateTime(_expiresAt!)
-                                    : 'Default (+24 jam)',
+                            ),
+                            Step(
+                              title: const Text(
+                                'Lokasi, Deskripsi, & Tenggat',
+                                style: TextStyle(
+                                  color: SaveBiteColors.inkDark,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ],
-                          ),
+                              subtitle: Text(
+                                'Informasi tambahan dan ringkasan',
+                                style: TextStyle(
+                                  color: SaveBiteColors.inkDark
+                                      .withValues(alpha: 0.75),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              isActive: _currentStep >= 1,
+                              content: Form(
+                                key: _step2FormKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const SizedBox(height: 6),
+                                    TextFormField(
+                                      controller: _locationController,
+                                      maxLength: 120,
+                                      textInputAction: TextInputAction.next,
+                                      style: const TextStyle(
+                                        color: SaveBiteColors.inkDark,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      decoration: _formInputDecoration(
+                                        labelText: 'Lokasi (Opsional)',
+                                        hintText:
+                                            'Contoh: Menteng, Jakarta Pusat',
+                                        helperText:
+                                            'Area pengambilan atau pengantaran bahan.',
+                                        errorText: _serverErrors['location'],
+                                      ),
+                                      validator: _validateLocation,
+                                      onChanged: (_) =>
+                                          _clearServerError('location'),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    TextFormField(
+                                      controller: _descriptionController,
+                                      maxLength: 1000,
+                                      maxLines: 3,
+                                      style: const TextStyle(
+                                        color: SaveBiteColors.inkDark,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      decoration: _formInputDecoration(
+                                        labelText: 'Deskripsi (Opsional)',
+                                        hintText:
+                                            'Tambahkan detail kebutuhan atau catatan penjemputan...',
+                                        helperText: 'Maksimal 1.000 karakter.',
+                                        alignLabelWithHint: true,
+                                        errorText: _serverErrors['description'],
+                                      ),
+                                      validator: _validateDescription,
+                                      onChanged: (_) =>
+                                          _clearServerError('description'),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    InputDecorator(
+                                      decoration: _formInputDecoration(
+                                        labelText: 'Tenggat Waktu (Opsional)',
+                                        hintText:
+                                            'Default (+24 jam dari pembuatan)',
+                                        helperText:
+                                            'Jika dikosongkan, server otomatis memberi tenggat +24 jam.',
+                                        errorText: expiresErrorText,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              _expiresAt != null
+                                                  ? formatRequestDateTime(
+                                                      _expiresAt!,
+                                                    )
+                                                  : 'Default (+24 jam dari pembuatan)',
+                                              style: TextStyle(
+                                                color: _expiresAt != null
+                                                    ? SaveBiteColors.inkDark
+                                                    : SaveBiteColors.inkDark
+                                                        .withValues(
+                                                        alpha: 0.65,
+                                                      ),
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          if (_expiresAt != null)
+                                            IconButton(
+                                              tooltip: 'Hapus Tenggat',
+                                              onPressed: () {
+                                                setState(() {
+                                                  _expiresAt = null;
+                                                  _expiresAtLocalError = null;
+                                                  _serverErrors
+                                                      .remove('expires_at');
+                                                });
+                                              },
+                                              icon: const Icon(
+                                                Icons.close,
+                                                color: SaveBiteColors.inkDark,
+                                              ),
+                                            ),
+                                          TextButton.icon(
+                                            onPressed: _pickExpiresAt,
+                                            style: TextButton.styleFrom(
+                                              foregroundColor: SaveBiteColors
+                                                  .accentDarkGreen,
+                                              textStyle: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.calendar_today_outlined,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              _expiresAt != null
+                                                  ? 'Ubah'
+                                                  : 'Pilih',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    ListenableBuilder(
+                                      listenable: Listenable.merge([
+                                        _titleController,
+                                        _foodItemController,
+                                        _quantityController,
+                                        _locationController,
+                                      ]),
+                                      builder: (context, _) {
+                                        return _SummaryCard(
+                                          title: _titleController.text.trim(),
+                                          foodItem:
+                                              _foodItemController.text.trim(),
+                                          quantity:
+                                              _quantityController.text.trim(),
+                                          unit: _selectedUnit ?? '-',
+                                          location:
+                                              _locationController.text.trim(),
+                                          expiresAtLabel: _expiresAt != null
+                                              ? formatRequestDateTime(
+                                                  _expiresAt!,
+                                                )
+                                              : 'Default (+24 jam)',
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -879,24 +1185,26 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
+        color: SaveBiteColors.paper,
+        borderRadius: RequestBoardRadii.controlBorder,
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: SaveBiteColors.line,
+          width: 1.5,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Ringkasan Permintaan',
-            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: SaveBiteColors.inkDark,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           _SummaryRow(label: 'Judul', value: title.isNotEmpty ? title : '-'),
@@ -930,9 +1238,6 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -942,15 +1247,21 @@ class _SummaryRow extends StatelessWidget {
             width: 72,
             child: Text(
               label,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              style: TextStyle(
+                color: SaveBiteColors.inkDark.withValues(alpha: 0.75),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                color: SaveBiteColors.inkDark,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
