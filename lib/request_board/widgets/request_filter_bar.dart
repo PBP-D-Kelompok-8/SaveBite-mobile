@@ -413,8 +413,8 @@ class _RequestFilterSheetState extends State<_RequestFilterSheet> {
                     size: 18,
                     color: widget.isAuthenticated
                         ? (_draftMineOnly
-                            ? SaveBiteColors.inkLight
-                            : SaveBiteColors.accentDarkGreen)
+                              ? SaveBiteColors.inkLight
+                              : SaveBiteColors.accentDarkGreen)
                         : SaveBiteColors.inkDark.withValues(alpha: 0.4),
                   ),
                   label: Text(
@@ -422,8 +422,8 @@ class _RequestFilterSheetState extends State<_RequestFilterSheet> {
                     style: TextStyle(
                       color: widget.isAuthenticated
                           ? (_draftMineOnly
-                              ? SaveBiteColors.inkLight
-                              : SaveBiteColors.inkDark)
+                                ? SaveBiteColors.inkLight
+                                : SaveBiteColors.inkDark)
                           : SaveBiteColors.inkDark.withValues(alpha: 0.45),
                       fontWeight: FontWeight.w600,
                     ),

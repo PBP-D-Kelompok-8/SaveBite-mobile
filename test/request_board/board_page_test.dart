@@ -14,9 +14,7 @@ import 'package:savebite_mobile/request_board/services/session_client.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-RequestBoardService _createInMemoryService({
-  int? currentUserId = 1,
-}) {
+RequestBoardService _createInMemoryService({int? currentUserId = 1}) {
   final store = List<FoodRequest>.from(dummyFoodRequests);
   var nextId = 1000;
 
@@ -42,7 +40,8 @@ RequestBoardService _createInMemoryService({
             return false;
           }
           if (q.isNotEmpty) {
-            final matches = item.title.toLowerCase().contains(q) ||
+            final matches =
+                item.title.toLowerCase().contains(q) ||
                 item.foodItem.toLowerCase().contains(q) ||
                 item.location.toLowerCase().contains(q);
             if (!matches) return false;
@@ -50,9 +49,11 @@ RequestBoardService _createInMemoryService({
           return true;
         }).toList();
 
-        filtered.sort((a, b) => sort == 'oldest'
-            ? a.createdAt.compareTo(b.createdAt)
-            : b.createdAt.compareTo(a.createdAt));
+        filtered.sort(
+          (a, b) => sort == 'oldest'
+              ? a.createdAt.compareTo(b.createdAt)
+              : b.createdAt.compareTo(a.createdAt),
+        );
 
         return http.Response(
           jsonEncode({
@@ -109,8 +110,8 @@ RequestBoardService _createInMemoryService({
         }
       }
 
-      final offersMatch =
-          RegExp(r'^/api/v1/requests/(\d+)/offers/$').firstMatch(path);
+      final offersMatch = RegExp(r'^/api/v1/requests/(\d+)/offers/$')
+          .firstMatch(path);
       if (offersMatch != null && request.method == 'GET') {
         final id = int.parse(offersMatch.group(1)!);
         final offers = getDummyOffersForRequest(id);
@@ -121,13 +122,15 @@ RequestBoardService _createInMemoryService({
             'page_size': 20,
             'total_pages': 1,
             'results': offers
-                .map((o) => {
-                      'id': o.id,
-                      'request_id': o.requestId,
-                      'offered_by': o.offeredBy.toJson(),
-                      'created_at': o.createdAt.toUtc().toIso8601String(),
-                      'is_selected': o.isSelected,
-                    })
+                .map(
+                  (o) => {
+                    'id': o.id,
+                    'request_id': o.requestId,
+                    'offered_by': o.offeredBy.toJson(),
+                    'created_at': o.createdAt.toUtc().toIso8601String(),
+                    'is_selected': o.isSelected,
+                  },
+                )
                 .toList(),
           }),
           200,
@@ -202,8 +205,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-      'Filter bottom sheet applies search query and clears via Reset', (
+  testWidgets('Filter bottom sheet applies search query and clears via Reset', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -342,51 +344,50 @@ void main() {
   });
 
   testWidgets(
-      'Tapping Buat Permintaan CTA opens RequestFormPage and adds created request',
-      (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    'Tapping Buat Permintaan CTA opens RequestFormPage and adds created request',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Buat Permintaan'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Buat Permintaan'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Buat Permintaan Baru'), findsOneWidget);
+      expect(find.text('Buat Permintaan Baru'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Judul Permintaan *'),
-      'Butuh Gula Pasir',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Nama Bahan Makanan *'),
-      'Gula Pasir',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Jumlah *'),
-      '3',
-    );
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('kg').last);
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Judul Permintaan *'),
+        'Butuh Gula Pasir',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Bahan Makanan *'),
+        'Gula Pasir',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Jumlah *'),
+        '3',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('kg').last);
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Lanjut').first);
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut').first);
+      await tester.pumpAndSettle();
 
-    final submitBtn = find.text('Simpan Permintaan');
-    await tester.ensureVisible(submitBtn);
-    await tester.tap(submitBtn);
-    await tester.pumpAndSettle();
+      final submitBtn = find.text('Simpan Permintaan');
+      await tester.ensureVisible(submitBtn);
+      await tester.tap(submitBtn);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Food Rescue Request Board'), findsOneWidget);
-    expect(find.text('Butuh Gula Pasir'), findsOneWidget);
-  });
+      expect(find.text('Food Rescue Request Board'), findsOneWidget);
+      expect(find.text('Butuh Gula Pasir'), findsOneWidget);
+    },
+  );
 
   testWidgets('Offline fallback shows cached items and offline banner', (
     WidgetTester tester,
@@ -428,9 +429,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: RequestBoardPage(provider: provider),
-      ),
+      MaterialApp(home: RequestBoardPage(provider: provider)),
     );
     await tester.pumpAndSettle();
 
@@ -767,40 +766,39 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Guest CTA button triggers onNavigateToLogin callback',
-    (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(375, 812);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('Guest CTA button triggers onNavigateToLogin callback', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      SharedPreferences.setMockInitialValues({});
-      final service = _createInMemoryService(currentUserId: null);
-      final provider = RequestBoardProvider(service: service);
-      var loginCalls = 0;
+    SharedPreferences.setMockInitialValues({});
+    final service = _createInMemoryService(currentUserId: null);
+    final provider = RequestBoardProvider(service: service);
+    var loginCalls = 0;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MediaQuery(
-            data: const MediaQueryData(size: Size(375, 812)),
-            child: RequestBoardPage(
-              provider: provider,
-              onNavigateToLogin: () => loginCalls++,
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(375, 812)),
+          child: RequestBoardPage(
+            provider: provider,
+            onNavigateToLogin: () => loginCalls++,
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      final guestCta = find.text('Masuk untuk Buat Permintaan');
-      expect(guestCta, findsOneWidget);
-      await tester.tap(guestCta);
-      await tester.pumpAndSettle();
+    final guestCta = find.text('Masuk untuk Buat Permintaan');
+    expect(guestCta, findsOneWidget);
+    await tester.tap(guestCta);
+    await tester.pumpAndSettle();
 
-      expect(loginCalls, 1);
-    },
-  );
+    expect(loginCalls, 1);
+  });
 
   testWidgets(
     'Guest CTA opens global LoginPage fallback when onNavigateToLogin is null',

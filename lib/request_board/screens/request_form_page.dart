@@ -33,7 +33,7 @@ class RequestFormPage extends StatefulWidget {
   /// Callback opsional untuk integrasi API di Tahap 4.
   /// Jika null dan [service] juga null, form mengembalikan [FoodRequest] lokal.
   final Future<FoodRequest?> Function(FoodRequestCreatePayload payload)?
-      onSubmit;
+  onSubmit;
 
   /// Service REST API untuk submit form dengan idempotensi `Idempotency-Key`.
   final RequestBoardService? service;
@@ -103,8 +103,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       _descriptionController.text.trim().isNotEmpty ||
       _expiresAt != null;
 
-  String _nextUuid() =>
-      (widget.idempotencyKeyGenerator ?? generateUuidV4)();
+  String _nextUuid() => (widget.idempotencyKeyGenerator ?? generateUuidV4)();
 
   @override
   void initState() {
@@ -341,7 +340,8 @@ class _RequestFormPageState extends State<RequestFormPage> {
           location: payload.location,
           status: 'pending',
           effectiveStatus: 'pending',
-          expiresAt: payload.expiresAt?.toUtc() ??
+          expiresAt:
+              payload.expiresAt?.toUtc() ??
               nowUtc.add(const Duration(hours: 24)),
           offerCount: 0,
           hasOffered: false,
@@ -459,8 +459,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
         _lockedPayload = null;
         _idempotencyKey = _nextUuid();
         setState(() {
-          _generalError =
-              'Permintaan dari pengajuan sebelumnya sudah dihapus. Retry dihentikan.';
+          _generalError = 'Permintaan dari pengajuan sebelumnya sudah dihapus. Retry dihentikan.';
           _isSubmitting = false;
         });
         return;
@@ -468,16 +467,14 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
       // status == null (404): hasil masih belum pasti -> pertahankan key & payload.
       setState(() {
-        _generalError =
-            'Hasil pengiriman belum pasti karena gangguan jaringan. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
+        _generalError = 'Hasil pengiriman belum pasti karena gangguan jaringan. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
         _isSubmitting = false;
       });
     } catch (_) {
       if (!mounted) return;
       // Lookup juga gagal jaringan -> pertahankan key & payload untuk retry.
       setState(() {
-        _generalError =
-            'Koneksi terputus saat memeriksa status pengiriman. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
+        _generalError = 'Koneksi terputus saat memeriksa status pengiriman. Tekan "Simpan Permintaan" untuk mencoba ulang dengan data yang sama.';
         _isSubmitting = false;
       });
     }
@@ -618,7 +615,8 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final expiresErrorText = _expiresAtLocalError ?? _serverErrors['expires_at'];
+    final expiresErrorText =
+        _expiresAtLocalError ?? _serverErrors['expires_at'];
 
     return PopScope<FoodRequest?>(
       canPop: _allowPop,
@@ -644,7 +642,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                   decoration: const BoxDecoration(
                     color: SaveBiteColors.inkLight,
                     borderRadius: RequestBoardRadii.panelBorder,
-                    border: Border.fromBorderSide(RequestBoardBorders.panelSide),
+                    border: Border.fromBorderSide(
+                      RequestBoardBorders.panelSide,
+                    ),
                   ),
                   padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
                   child: Column(
@@ -738,11 +738,11 @@ class _RequestFormPageState extends State<RequestFormPage> {
                       Theme(
                         data: Theme.of(context).copyWith(
                           colorScheme: Theme.of(context).colorScheme.copyWith(
-                                primary: SaveBiteColors.accentDarkGreen,
-                                onPrimary: SaveBiteColors.inkLight,
-                                surface: SaveBiteColors.inkLight,
-                                onSurface: SaveBiteColors.inkDark,
-                              ),
+                            primary: SaveBiteColors.accentDarkGreen,
+                            onPrimary: SaveBiteColors.inkLight,
+                            surface: SaveBiteColors.inkLight,
+                            onSurface: SaveBiteColors.inkDark,
+                          ),
                         ),
                         child: Stepper(
                           physics: const NeverScrollableScrollPhysics(),
@@ -839,8 +839,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                               subtitle: Text(
                                 'Judul, bahan makanan, jumlah, dan satuan',
                                 style: TextStyle(
-                                  color: SaveBiteColors.inkDark
-                                      .withValues(alpha: 0.75),
+                                  color: SaveBiteColors.inkDark.withValues(
+                                    alpha: 0.75,
+                                  ),
                                   fontSize: 12,
                                 ),
                               ),
@@ -864,10 +865,8 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                       ),
                                       decoration: _formInputDecoration(
                                         labelText: 'Judul Permintaan *',
-                                        hintText:
-                                            'Contoh: Butuh Beras Putih untuk Dapur Umum',
-                                        helperText:
-                                            'Ringkas & jelas, maksimal 120 karakter.',
+                                        hintText: 'Contoh: Butuh Beras Putih untuk Dapur Umum',
+                                        helperText: 'Ringkas & jelas, maksimal 120 karakter.',
                                         errorText: _serverErrors['title'],
                                       ),
                                       validator: _validateTitle,
@@ -887,8 +886,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                       decoration: _formInputDecoration(
                                         labelText: 'Nama Bahan Makanan *',
                                         hintText: 'Contoh: Beras Putih Medium',
-                                        helperText:
-                                            'Sebutkan jenis bahan makanan yang dibutuhkan.',
+                                        helperText: 'Sebutkan jenis bahan makanan yang dibutuhkan.',
                                         errorText: _serverErrors['food_item'],
                                       ),
                                       validator: _validateFoodItem,
@@ -900,10 +898,10 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                       builder: (context, constraints) {
                                         final qtyField = TextFormField(
                                           controller: _quantityController,
-                                          keyboardType: const TextInputType
-                                              .numberWithOptions(
-                                            decimal: true,
-                                          ),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                              ),
                                           textInputAction: TextInputAction.next,
                                           style: const TextStyle(
                                             color: SaveBiteColors.inkDark,
@@ -925,40 +923,42 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
                                         final unitField =
                                             DropdownButtonFormField<String>(
-                                          initialValue: _selectedUnit,
-                                          isExpanded: true,
-                                          dropdownColor:
-                                              SaveBiteColors.inkLight,
-                                          style: const TextStyle(
-                                            color: SaveBiteColors.inkDark,
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          decoration: _formInputDecoration(
-                                            labelText: 'Satuan *',
-                                            hintText: 'Pilih satuan',
-                                            helperText:
-                                                'Pilih satuan sesuai bahan.',
-                                            errorText: _serverErrors['unit'],
-                                          ),
-                                          items: unitChoices
-                                              .map(
-                                                (unit) =>
-                                                    DropdownMenuItem<String>(
-                                                  value: unit,
-                                                  child: Text(unit),
-                                                ),
-                                              )
-                                              .toList(),
-                                          validator: _validateUnit,
-                                          onChanged: (value) {
-                                            setState(() {
-                                              _selectedUnit = value;
-                                              _serverErrors.remove('unit');
-                                              _generalError = null;
-                                            });
-                                          },
-                                        );
+                                              initialValue: _selectedUnit,
+                                              isExpanded: true,
+                                              dropdownColor:
+                                                  SaveBiteColors.inkLight,
+                                              style: const TextStyle(
+                                                color: SaveBiteColors.inkDark,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                              decoration: _formInputDecoration(
+                                                labelText: 'Satuan *',
+                                                hintText: 'Pilih satuan',
+                                                helperText: 'Pilih satuan sesuai bahan.',
+                                                errorText:
+                                                    _serverErrors['unit'],
+                                              ),
+                                              items: unitChoices
+                                                  .map(
+                                                    (unit) =>
+                                                        DropdownMenuItem<
+                                                          String
+                                                        >(
+                                                          value: unit,
+                                                          child: Text(unit),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                              validator: _validateUnit,
+                                              onChanged: (value) {
+                                                setState(() {
+                                                  _selectedUnit = value;
+                                                  _serverErrors.remove('unit');
+                                                  _generalError = null;
+                                                });
+                                              },
+                                            );
 
                                         if (constraints.maxWidth < 420) {
                                           return Column(
@@ -996,8 +996,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                               subtitle: Text(
                                 'Informasi tambahan dan ringkasan',
                                 style: TextStyle(
-                                  color: SaveBiteColors.inkDark
-                                      .withValues(alpha: 0.75),
+                                  color: SaveBiteColors.inkDark.withValues(
+                                    alpha: 0.75,
+                                  ),
                                   fontSize: 12,
                                 ),
                               ),
@@ -1022,8 +1023,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                         labelText: 'Lokasi (Opsional)',
                                         hintText:
                                             'Contoh: Menteng, Jakarta Pusat',
-                                        helperText:
-                                            'Area pengambilan atau pengantaran bahan.',
+                                        helperText: 'Area pengambilan atau pengantaran bahan.',
                                         errorText: _serverErrors['location'],
                                       ),
                                       validator: _validateLocation,
@@ -1042,8 +1042,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                       ),
                                       decoration: _formInputDecoration(
                                         labelText: 'Deskripsi (Opsional)',
-                                        hintText:
-                                            'Tambahkan detail kebutuhan atau catatan penjemputan...',
+                                        hintText: 'Tambahkan detail kebutuhan atau catatan penjemputan...',
                                         helperText: 'Maksimal 1.000 karakter.',
                                         alignLabelWithHint: true,
                                         errorText: _serverErrors['description'],
@@ -1058,8 +1057,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                         labelText: 'Tenggat Waktu (Opsional)',
                                         hintText:
                                             'Default (+24 jam dari pembuatan)',
-                                        helperText:
-                                            'Jika dikosongkan, server otomatis memberi tenggat +24 jam.',
+                                        helperText: 'Jika dikosongkan, server otomatis memberi tenggat +24 jam.',
                                         errorText: expiresErrorText,
                                       ),
                                       child: Row(
@@ -1075,9 +1073,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                                 color: _expiresAt != null
                                                     ? SaveBiteColors.inkDark
                                                     : SaveBiteColors.inkDark
-                                                        .withValues(
-                                                        alpha: 0.65,
-                                                      ),
+                                                          .withValues(
+                                                            alpha: 0.65,
+                                                          ),
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w500,
                                               ),
@@ -1090,8 +1088,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                                 setState(() {
                                                   _expiresAt = null;
                                                   _expiresAtLocalError = null;
-                                                  _serverErrors
-                                                      .remove('expires_at');
+                                                  _serverErrors.remove(
+                                                    'expires_at',
+                                                  );
                                                 });
                                               },
                                               icon: const Icon(
@@ -1132,13 +1131,13 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                       builder: (context, _) {
                                         return _SummaryCard(
                                           title: _titleController.text.trim(),
-                                          foodItem:
-                                              _foodItemController.text.trim(),
-                                          quantity:
-                                              _quantityController.text.trim(),
+                                          foodItem: _foodItemController.text
+                                              .trim(),
+                                          quantity: _quantityController.text
+                                              .trim(),
                                           unit: _selectedUnit ?? '-',
-                                          location:
-                                              _locationController.text.trim(),
+                                          location: _locationController.text
+                                              .trim(),
                                           expiresAtLabel: _expiresAt != null
                                               ? formatRequestDateTime(
                                                   _expiresAt!,
@@ -1190,10 +1189,7 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: SaveBiteColors.paper,
         borderRadius: RequestBoardRadii.controlBorder,
-        border: Border.all(
-          color: SaveBiteColors.line,
-          width: 1.5,
-        ),
+        border: Border.all(color: SaveBiteColors.line, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,10 +1227,7 @@ class _SummaryRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-  });
+  const _SummaryRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

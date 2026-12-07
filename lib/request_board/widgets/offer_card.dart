@@ -36,8 +36,9 @@ class OfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectButtonLabel =
-        hasAnySelectedOffer ? 'Ganti ke penawar ini' : 'Pilih penawar';
+    final selectButtonLabel = hasAnySelectedOffer
+        ? 'Ganti ke penawar ini'
+        : 'Pilih penawar';
     final displayName = offer.offeredBy.displayName.isNotEmpty
         ? offer.offeredBy.displayName
         : 'Pengguna #${offer.offeredBy.id}';

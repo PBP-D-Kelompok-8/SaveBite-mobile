@@ -21,9 +21,7 @@ void main() {
   testWidgets('Step 1 validation blocks advancing to Step 2', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _buildFormTestApp(child: const RequestFormPage()),
-    );
+    await tester.pumpWidget(_buildFormTestApp(child: const RequestFormPage()));
     await tester.pumpAndSettle();
 
     // Tekan Lanjut tanpa mengisi field wajib.
@@ -42,9 +40,7 @@ void main() {
   testWidgets('Quantity validator rejects invalid decimals and out-of-range', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      _buildFormTestApp(child: const RequestFormPage()),
-    );
+    await tester.pumpWidget(_buildFormTestApp(child: const RequestFormPage()));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -198,8 +194,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final titleFinder =
-          find.widgetWithText(TextFormField, 'Judul Permintaan *');
+      final titleFinder = find.widgetWithText(
+        TextFormField,
+        'Judul Permintaan *',
+      );
 
       // 61 emoji apel = 122 UTF-16 code units, tetapi hanya 61 karakter.
       await tester.enterText(titleFinder, '🍎' * 61);

@@ -30,10 +30,7 @@ String requestCardHeroTag(int requestId) => 'request-card-hero-$requestId';
 class RequestStatusBadge extends StatelessWidget {
   final String effectiveStatus;
 
-  const RequestStatusBadge({
-    super.key,
-    required this.effectiveStatus,
-  });
+  const RequestStatusBadge({super.key, required this.effectiveStatus});
 
   @override
   Widget build(BuildContext context) {
@@ -84,18 +81,19 @@ class RequestCard extends StatelessWidget {
             children: [
               Hero(
                 tag: requestCardHeroTag(request.id),
-                flightShuttleBuilder: (
-                  flightContext,
-                  animation,
-                  flightDirection,
-                  fromHeroContext,
-                  toHeroContext,
-                ) {
-                  return SingleChildScrollView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: toHeroContext.widget,
-                  );
-                },
+                flightShuttleBuilder:
+                    (
+                      flightContext,
+                      animation,
+                      flightDirection,
+                      fromHeroContext,
+                      toHeroContext,
+                    ) {
+                      return SingleChildScrollView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: toHeroContext.widget,
+                      );
+                    },
                 child: Material(
                   type: MaterialType.transparency,
                   child: Column(
@@ -122,19 +120,13 @@ class RequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              _CardInfoRow(
-                label: 'Bahan',
-                value: request.foodItem,
-              ),
+              _CardInfoRow(label: 'Bahan', value: request.foodItem),
               _CardInfoRow(
                 label: 'Jumlah',
                 value:
                     '${formatRequestQuantity(request.quantity)} ${request.unit}',
               ),
-              _CardInfoRow(
-                label: 'Pemohon',
-                value: ownerLabel,
-              ),
+              _CardInfoRow(label: 'Pemohon', value: ownerLabel),
               _CardInfoRow(
                 label: 'Penawaran',
                 value: '${request.offerCount} penawaran',

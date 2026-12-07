@@ -11,17 +11,10 @@ const List<String> unitChoices = [
 ];
 
 /// Konstanta pilihan pengurutan daftar request.
-const List<String> sortChoices = [
-  'newest',
-  'oldest',
-];
+const List<String> sortChoices = ['newest', 'oldest'];
 
 /// Status yang tersimpan di database backend.
-const List<String> storedStatusChoices = [
-  'pending',
-  'offered',
-  'fulfilled',
-];
+const List<String> storedStatusChoices = ['pending', 'offered', 'fulfilled'];
 
 /// Status yang dapat digunakan sebagai query filter (termasuk `expired`).
 const List<String> filterStatusChoices = [
@@ -36,10 +29,7 @@ class RequestOwner {
   final int id;
   final String displayName;
 
-  const RequestOwner({
-    required this.id,
-    required this.displayName,
-  });
+  const RequestOwner({required this.id, required this.displayName});
 
   factory RequestOwner.fromJson(Map<String, dynamic> json) {
     return RequestOwner(
@@ -50,10 +40,7 @@ class RequestOwner {
 
   /// Serialisasi untuk kebutuhan cache offline lokal.
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'display_name': displayName,
-    };
+    return {'id': id, 'display_name': displayName};
   }
 }
 

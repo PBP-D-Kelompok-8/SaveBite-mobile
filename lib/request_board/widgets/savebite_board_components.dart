@@ -46,10 +46,7 @@ class SaveBiteBoardGradientButton extends StatelessWidget {
         borderRadius: radius,
         child: Ink(
           width: fullWidth ? double.infinity : null,
-          decoration: BoxDecoration(
-            gradient: gradient,
-            borderRadius: radius,
-          ),
+          decoration: BoxDecoration(gradient: gradient, borderRadius: radius),
           child: InkWell(
             onTap: enabled ? onPressed : null,
             borderRadius: radius,
@@ -74,11 +71,7 @@ class SaveBiteBoardGradientButton extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                     ] else if (icon != null) ...[
-                      Icon(
-                        icon,
-                        size: 18,
-                        color: SaveBiteColors.inkLight,
-                      ),
+                      Icon(icon, size: 18, color: SaveBiteColors.inkLight),
                       const SizedBox(width: 8),
                     ],
                     Flexible(
@@ -148,11 +141,7 @@ class SaveBiteFilterGradientButton extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      icon,
-                      size: 18,
-                      color: SaveBiteColors.inkLight,
-                    ),
+                    Icon(icon, size: 18, color: SaveBiteColors.inkLight),
                     const SizedBox(width: 6),
                     Text(
                       label,
@@ -330,10 +319,12 @@ class SaveBiteDangerButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: RequestBoardColors.dangerSurface,
         foregroundColor: RequestBoardColors.dangerInk,
-        disabledBackgroundColor:
-            RequestBoardColors.dangerSurface.withValues(alpha: 0.5),
-        disabledForegroundColor:
-            RequestBoardColors.dangerInk.withValues(alpha: 0.6),
+        disabledBackgroundColor: RequestBoardColors.dangerSurface.withValues(
+          alpha: 0.5,
+        ),
+        disabledForegroundColor: RequestBoardColors.dangerInk.withValues(
+          alpha: 0.6,
+        ),
         minimumSize: const Size(0, 46),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(
@@ -416,10 +407,7 @@ class _SaveBiteButtonContent extends StatelessWidget {
 /// Pill status badge berikon sesuai Design System Figma Request Board
 /// (`Pending`, `Ditawarkan`, `Terpenuhi`, `Kedaluwarsa`).
 class SaveBiteStatusBadge extends StatelessWidget {
-  const SaveBiteStatusBadge({
-    super.key,
-    required this.effectiveStatus,
-  });
+  const SaveBiteStatusBadge({super.key, required this.effectiveStatus});
 
   final String effectiveStatus;
 
@@ -432,35 +420,35 @@ class SaveBiteStatusBadge extends StatelessWidget {
       Color foregroundColor,
     ) = switch (effectiveStatus) {
       'pending' => (
-          'Pending',
-          Icons.schedule_rounded,
-          RequestBoardColors.warningSurface,
-          RequestBoardColors.warningInk,
-        ),
+        'Pending',
+        Icons.schedule_rounded,
+        RequestBoardColors.warningSurface,
+        RequestBoardColors.warningInk,
+      ),
       'offered' => (
-          'Ditawarkan',
-          Icons.volunteer_activism_outlined,
-          SaveBiteColors.accentGreen,
-          SaveBiteColors.accentDarkGreen,
-        ),
+        'Ditawarkan',
+        Icons.volunteer_activism_outlined,
+        SaveBiteColors.accentGreen,
+        SaveBiteColors.accentDarkGreen,
+      ),
       'fulfilled' => (
-          'Terpenuhi',
-          Icons.check_circle_outline_rounded,
-          SaveBiteColors.accentDarkGreen,
-          SaveBiteColors.inkLight,
-        ),
+        'Terpenuhi',
+        Icons.check_circle_outline_rounded,
+        SaveBiteColors.accentDarkGreen,
+        SaveBiteColors.inkLight,
+      ),
       'expired' => (
-          'Kedaluwarsa',
-          Icons.event_busy_outlined,
-          RequestBoardColors.expiredSurface,
-          RequestBoardColors.expiredInk,
-        ),
+        'Kedaluwarsa',
+        Icons.event_busy_outlined,
+        RequestBoardColors.expiredSurface,
+        RequestBoardColors.expiredInk,
+      ),
       _ => (
-          effectiveStatus,
-          Icons.info_outline_rounded,
-          SaveBiteColors.inkLight,
-          SaveBiteColors.inkDark,
-        ),
+        effectiveStatus,
+        Icons.info_outline_rounded,
+        SaveBiteColors.inkLight,
+        SaveBiteColors.inkDark,
+      ),
     };
 
     return AnimatedContainer(
@@ -470,19 +458,12 @@ class SaveBiteStatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: RequestBoardRadii.pillBorder,
-        border: Border.all(
-          color: SaveBiteColors.inkDark,
-          width: 1.5,
-        ),
+        border: Border.all(color: SaveBiteColors.inkDark, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: foregroundColor,
-          ),
+          Icon(icon, size: 14, color: foregroundColor),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

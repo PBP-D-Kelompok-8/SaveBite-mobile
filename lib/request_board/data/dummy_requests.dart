@@ -39,8 +39,7 @@ final List<FoodRequest> dummyFoodRequests = [
     foodItem: 'Beras Putih Medium',
     quantity: '15.00',
     unit: 'kg',
-    description:
-        'Untuk kebutuhan masak makan siang 60 porsi di posko Menteng.',
+    description: 'Untuk kebutuhan masak makan siang 60 porsi di posko Menteng.',
     location: 'Menteng, Jakarta Pusat',
     status: 'pending',
     effectiveStatus: 'pending',
@@ -58,8 +57,7 @@ final List<FoodRequest> dummyFoodRequests = [
     foodItem: 'Telur Ayam Negeri',
     quantity: '50.00',
     unit: 'butir',
-    description:
-        'Dibutuhkan untuk menu sarapan bergizi akhir pekan ini.',
+    description: 'Dibutuhkan untuk menu sarapan bergizi akhir pekan ini.',
     location: 'Cikini, Jakarta Pusat',
     status: 'offered',
     effectiveStatus: 'offered',
@@ -97,8 +95,7 @@ final List<FoodRequest> dummyFoodRequests = [
     foodItem: 'Sayuran Hijau',
     quantity: '12.00',
     unit: 'ikat',
-    description:
-        'Untuk tambahan sayur makan malam anak-anak panti asuhan.',
+    description: 'Untuk tambahan sayur makan malam anak-anak panti asuhan.',
     location: 'Pasar Minggu, Jakarta Selatan',
     status: 'pending',
     effectiveStatus: 'pending',

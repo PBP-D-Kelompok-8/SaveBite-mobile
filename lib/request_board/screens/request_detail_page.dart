@@ -31,10 +31,7 @@ class RequestDetailResult {
   final FoodRequest? updatedRequest;
   final int? deletedRequestId;
 
-  const RequestDetailResult({
-    this.updatedRequest,
-    this.deletedRequestId,
-  });
+  const RequestDetailResult({this.updatedRequest, this.deletedRequestId});
 }
 
 /// Halaman detail sebuah [FoodRequest] beserta manajemen penawaran (`OfferCard`)
@@ -51,9 +48,11 @@ class RequestDetailPage extends StatefulWidget {
   final Future<PaginatedResponse<RequestOffer>?> Function(
     int requestId,
     int page,
-  )? onLoadOffers;
+  )?
+  onLoadOffers;
   final Future<FoodRequest?> Function(int requestId)? onSubmitOffer;
-  final Future<FoodRequest?> Function(int requestId, int offerId)? onSelectOffer;
+  final Future<FoodRequest?> Function(int requestId, int offerId)?
+  onSelectOffer;
   final Future<FoodRequest?> Function(int requestId)? onFulfillRequest;
   final Future<bool> Function(int requestId)? onDeleteRequest;
   final VoidCallback? onNavigateToLogin;
@@ -142,8 +141,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   void didUpdateWidget(covariant RequestDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.service != widget.service) {
-      oldWidget.service?.sessionClient
-          .removeListener(_handleSessionClientChanged);
+      oldWidget.service?.sessionClient.removeListener(
+        _handleSessionClientChanged,
+      );
       widget.service?.sessionClient.addListener(_handleSessionClientChanged);
     }
 
@@ -234,9 +234,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     _showSnackBar(
       message ?? 'Permintaan ini sudah tidak tersedia atau telah dihapus.',
     );
-    Navigator.of(context).pop(
-      RequestDetailResult(deletedRequestId: _request.id),
-    );
+    Navigator.of(context)
+        .pop(RequestDetailResult(deletedRequestId: _request.id));
   }
 
   /// Mengecek `GET /api/v1/requests/<id>/` sekali saat menerima `404` ambigu
@@ -245,7 +244,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     required int generation,
     required String whenParentAliveMessage,
   }) async {
-    final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
+    final fetcher =
+        widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
       _popParentDeleted();
       return;
@@ -300,7 +300,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   }
 
   Future<void> _refreshDetail() async {
-    final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
+    final fetcher =
+        widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
       _initOffersForCurrentSession();
       return;
@@ -352,8 +353,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     bool replace = false,
     bool allow404Recovery = true,
   }) async {
-    if (!_isOwner ||
-        (widget.onLoadOffers == null && widget.service == null)) {
+    if (!_isOwner || (widget.onLoadOffers == null && widget.service == null)) {
       return;
     }
 
@@ -421,7 +421,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             _request = _copyRequestWith(
               hasOffered: true,
               offerCount: _request.offerCount + 1,
-              status: _request.status == 'pending' ? 'offered' : _request.status,
+              status: _request.status == 'pending'
+                  ? 'offered'
+                  : _request.status,
               effectiveStatus: _request.effectiveStatus == 'pending'
                   ? 'offered'
                   : _request.effectiveStatus,
@@ -515,15 +517,12 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
           _isActionInProgress = false;
         });
       }
-      _showSnackBar(
-        'Penawar "${offer.offeredBy.displayName}" dipilih.',
-      );
+      _showSnackBar('Penawar "${offer.offeredBy.displayName}" dipilih.');
     } on RequestBoardNotFoundException {
       if (!mounted || generation != _requestGeneration) return;
       await _handleAmbiguous404(
         generation: generation,
-        whenParentAliveMessage:
-            'Penawar yang dipilih sudah tidak tersedia. Daftar penawar disegarkan.',
+        whenParentAliveMessage: 'Penawar yang dipilih sudah tidak tersedia. Daftar penawar disegarkan.',
       );
     } on RequestBoardConflictException catch (e) {
       if (!mounted || generation != _requestGeneration) return;
@@ -561,7 +560,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
         final updated = await fulfiller(_request.id);
         if (!mounted || generation != _requestGeneration) return;
         setState(() {
-          _request = updated ??
+          _request =
+              updated ??
               _copyRequestWith(
                 status: 'fulfilled',
                 effectiveStatus: 'fulfilled',
@@ -635,9 +635,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       if (deleted) {
-        Navigator.of(context).pop(
-          RequestDetailResult(deletedRequestId: _request.id),
-        );
+        Navigator.of(context)
+            .pop(RequestDetailResult(deletedRequestId: _request.id));
       } else {
         setState(() => _isActionInProgress = false);
       }
@@ -661,10 +660,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          action: SnackBarAction(
-            label: 'Masuk',
-            onPressed: _openLogin,
-          ),
+          action: SnackBarAction(label: 'Masuk', onPressed: _openLogin),
         ),
       );
   }
@@ -816,18 +812,19 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
           ],
           Hero(
             tag: requestCardHeroTag(_request.id),
-            flightShuttleBuilder: (
-              flightContext,
-              animation,
-              flightDirection,
-              fromHeroContext,
-              toHeroContext,
-            ) {
-              return SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: toHeroContext.widget,
-              );
-            },
+            flightShuttleBuilder:
+                (
+                  flightContext,
+                  animation,
+                  flightDirection,
+                  fromHeroContext,
+                  toHeroContext,
+                ) {
+                  return SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: toHeroContext.widget,
+                  );
+                },
             child: Material(
               type: MaterialType.transparency,
               child: Column(
@@ -852,10 +849,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             ),
           ),
           const SizedBox(height: 14),
-          _DetailInfoRow(
-            label: 'Bahan',
-            value: _request.foodItem,
-          ),
+          _DetailInfoRow(label: 'Bahan', value: _request.foodItem),
           _DetailInfoRow(
             label: 'Jumlah',
             value:
@@ -925,8 +919,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       child: _isGuest
           ? _buildGuestSection(context)
           : _isOwner
-              ? _buildOwnerSection(context)
-              : _buildNonOwnerSection(context),
+          ? _buildOwnerSection(context)
+          : _buildNonOwnerSection(context),
     );
   }
 
@@ -995,7 +989,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   }
 
   Widget _buildNonOwnerSection(BuildContext context) {
-    final canOffer = _request.isActive &&
+    final canOffer =
+        _request.isActive &&
         !_request.hasOffered &&
         !_offersClosedLocally &&
         !_isActionInProgress;
@@ -1048,10 +1043,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             decoration: BoxDecoration(
               color: noticeBg,
               borderRadius: RequestBoardRadii.controlBorder,
-              border: Border.all(
-                color: SaveBiteColors.inkDark,
-                width: 1.5,
-              ),
+              border: Border.all(color: SaveBiteColors.inkDark, width: 1.5),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1077,8 +1069,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             label: _offersClosedLocally
                 ? 'Penawaran ditutup'
                 : _request.hasOffered
-                    ? 'Sudah Menawarkan'
-                    : 'Tawarkan Bantuan',
+                ? 'Sudah Menawarkan'
+                : 'Tawarkan Bantuan',
             icon: Icons.volunteer_activism_outlined,
             isLoading: _isActionInProgress,
             onPressed: canOffer ? _handleSubmitOffer : null,
@@ -1089,7 +1081,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   }
 
   Widget _buildOwnerSection(BuildContext context) {
-    final canFulfill = _request.isActive &&
+    final canFulfill =
+        _request.isActive &&
         _request.selectedOfferId != null &&
         !_isActionInProgress;
     final canDelete = !_isActionInProgress;
@@ -1279,8 +1272,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             label: 'Muat Penawar Berikutnya',
             icon: Icons.expand_more,
             fullWidth: true,
-            onPressed:
-                _isLoadingOffers ? null : () => _loadOffers(page: _offersPage + 1),
+            onPressed: _isLoadingOffers
+                ? null
+                : () => _loadOffers(page: _offersPage + 1),
           ),
         ],
       ],

@@ -232,7 +232,8 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                     icon: board.isForbiddenError
                         ? Icons.lock_outline_rounded
                         : Icons.error_outline_rounded,
-                    message: board.errorMessage ??
+                    message:
+                        board.errorMessage ??
                         'Gagal menyegarkan daftar permintaan.',
                     backgroundColor: SaveBiteColors.errorContainer,
                     foregroundColor: SaveBiteColors.onErrorContainer,
@@ -290,9 +291,7 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
     if (board.isLoading && board.requests.isEmpty) {
       return const Center(
         key: ValueKey('loading'),
-        child: CircularProgressIndicator(
-          color: SaveBiteColors.accentDarkGreen,
-        ),
+        child: CircularProgressIndicator(color: SaveBiteColors.accentDarkGreen),
       );
     }
 
@@ -330,7 +329,8 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-          final useSingleColumn = constraints.maxWidth < 600 ||
+          final useSingleColumn =
+              constraints.maxWidth < 600 ||
               (constraints.maxWidth < 840 && textScale > 1.2);
 
           if (useSingleColumn) {
@@ -356,7 +356,8 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                 }
 
                 final request = requests[requestIndex];
-                final isOwner = board.currentUserId != null &&
+                final isOwner =
+                    board.currentUserId != null &&
                     request.owner.id == board.currentUserId;
 
                 return Padding(
@@ -380,31 +381,22 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
             slivers: [
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
-                sliver: SliverToBoxAdapter(
-                  child: _BoardListSubheading(),
-                ),
+                sliver: SliverToBoxAdapter(child: _BoardListSubheading()),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  hasFooter ? 12 : 28,
-                ),
+                padding: EdgeInsets.fromLTRB(16, 0, 16, hasFooter ? 12 : 28),
                 sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final request = requests[index];
-                      final isOwner = board.currentUserId != null &&
-                          request.owner.id == board.currentUserId;
-                      return RequestCard(
-                        request: request,
-                        isOwnedByCurrentUser: isOwner,
-                        onTap: () => _openRequestDetail(board, request),
-                      );
-                    },
-                    childCount: requests.length,
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final request = requests[index];
+                    final isOwner =
+                        board.currentUserId != null &&
+                        request.owner.id == board.currentUserId;
+                    return RequestCard(
+                      request: request,
+                      isOwnedByCurrentUser: isOwner,
+                      onTap: () => _openRequestDetail(board, request),
+                    );
+                  }, childCount: requests.length),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 14,
@@ -537,21 +529,12 @@ class _BoardNoticeBanner extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: backgroundColor,
-        border: Border(
-          bottom: BorderSide(
-            color: borderColor,
-            width: 1.5,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: borderColor, width: 1.5)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 20,
-            color: foregroundColor,
-          ),
+          Icon(icon, size: 20, color: foregroundColor),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

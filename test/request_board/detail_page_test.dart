@@ -26,38 +26,43 @@ Widget _buildDetailTestApp({
 }
 
 void main() {
-  final ownedOfferedRequest = dummyFoodRequests[1]; // id: 2, owner: 1, selectedOfferId: 101
-  final otherActiveRequest = dummyFoodRequests[2]; // id: 3, owner: 2, active, hasOffered: false
-  final fulfilledOwnedRequest = dummyFoodRequests[4]; // id: 5, owner: 1, fulfilled
+  final ownedOfferedRequest =
+      dummyFoodRequests[1]; // id: 2, owner: 1, selectedOfferId: 101
+  final otherActiveRequest =
+      dummyFoodRequests[2]; // id: 3, owner: 2, active, hasOffered: false
+  final fulfilledOwnedRequest =
+      dummyFoodRequests[4]; // id: 5, owner: 1, fulfilled
   final expiredOtherRequest = dummyFoodRequests[5]; // id: 6, owner: 4, expired
 
-  testWidgets('Mobile and tablet layouts render all attributes without overflow',
-      (WidgetTester tester) async {
-    for (final size in [const Size(360, 800), const Size(840, 900)]) {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
+  testWidgets(
+    'Mobile and tablet layouts render all attributes without overflow',
+    (WidgetTester tester) async {
+      for (final size in [const Size(360, 800), const Size(840, 900)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
 
-      await tester.pumpWidget(
-        _buildDetailTestApp(
-          size: size,
-          child: RequestDetailPage(
-            request: ownedOfferedRequest,
-            currentUserId: 1,
+        await tester.pumpWidget(
+          _buildDetailTestApp(
+            size: size,
+            child: RequestDetailPage(
+              request: ownedOfferedRequest,
+              currentUserId: 1,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text(ownedOfferedRequest.title), findsOneWidget);
-      expect(find.text(ownedOfferedRequest.description), findsOneWidget);
-      expect(find.text(ownedOfferedRequest.location), findsOneWidget);
-      expect(find.text('Dapur Komunitas Menteng (Anda)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
+        expect(find.text(ownedOfferedRequest.title), findsOneWidget);
+        expect(find.text(ownedOfferedRequest.description), findsOneWidget);
+        expect(find.text(ownedOfferedRequest.location), findsOneWidget);
+        expect(find.text('Dapur Komunitas Menteng (Anda)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
 
-    tester.view.resetPhysicalSize();
-    tester.view.resetDevicePixelRatio();
-  });
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    },
+  );
 
   testWidgets('Guest mode hides offers and write actions', (
     WidgetTester tester,
@@ -95,8 +100,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final offerButton =
-          find.widgetWithText(SaveBiteBoardGradientButton, 'Tawarkan Bantuan');
+      final offerButton = find.widgetWithText(
+        SaveBiteBoardGradientButton,
+        'Tawarkan Bantuan',
+      );
       expect(offerButton, findsOneWidget);
       expect(
         tester.widget<SaveBiteBoardGradientButton>(offerButton).onPressed,
@@ -107,8 +114,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Penawaran ditutup'), findsWidgets);
-      final disabledButton =
-          find.widgetWithText(SaveBiteBoardGradientButton, 'Penawaran ditutup');
+      final disabledButton = find.widgetWithText(
+        SaveBiteBoardGradientButton,
+        'Penawaran ditutup',
+      );
       expect(
         tester.widget<SaveBiteBoardGradientButton>(disabledButton).onPressed,
         isNull,
@@ -148,16 +157,15 @@ void main() {
 
     await tester.pumpWidget(
       _buildDetailTestApp(
-        child: RequestDetailPage(
-          request: expiredNotOffered,
-          currentUserId: 99,
-        ),
+        child: RequestDetailPage(request: expiredNotOffered, currentUserId: 99),
       ),
     );
     await tester.pumpAndSettle();
 
-    final button =
-        find.widgetWithText(SaveBiteBoardGradientButton, 'Tawarkan Bantuan');
+    final button = find.widgetWithText(
+      SaveBiteBoardGradientButton,
+      'Tawarkan Bantuan',
+    );
     expect(
       tester.widget<SaveBiteBoardGradientButton>(button).onPressed,
       isNull,
@@ -272,8 +280,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final fulfillBtn =
-          find.widgetWithText(FilledButton, 'Tandai Terpenuhi');
+      final fulfillBtn = find.widgetWithText(FilledButton, 'Tandai Terpenuhi');
       expect(tester.widget<FilledButton>(fulfillBtn).onPressed, isNull);
 
       final deleteBtn = find.widgetWithText(SaveBiteDangerButton, 'Hapus');
