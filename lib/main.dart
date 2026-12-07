@@ -13,6 +13,8 @@ import 'package:savebite_mobile/request_board/services/request_board_service.dar
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
+import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
+import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
 void main() {
   runApp(const MyApp());
@@ -39,6 +41,13 @@ class MyApp extends StatelessWidget {
           ),
           update: (_, service, previous) =>
               previous ?? RequestBoardProvider(service: service),
+        ),
+        ChangeNotifierProvider<CommunityRecipeProvider>(
+          create: (context) => CommunityRecipeProvider(
+            service: CommunityRecipeService(
+              sessionClient: context.read<SaveBiteSessionClient>(),
+            ),
+          ),
         ),
       ],
       child: MaterialApp(
