@@ -400,13 +400,21 @@ void main() {
     expect(find.text('Data Publik Tersimpan'), findsOneWidget);
 
     // Aktifkan filter "Permintaan Saya" (mine=true) -> tidak boleh menimpa cache publik.
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Permintaan Saya'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
     expect(find.text('Data Privat Mine'), findsOneWidget);
 
     // Matikan jaringan lalu kembali ke publik (mine=false) -> tampilkan cache publik + banner.
     failNetwork = true;
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Permintaan Saya'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
 
     expect(

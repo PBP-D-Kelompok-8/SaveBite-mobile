@@ -203,7 +203,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Search input debounces for 350ms before filtering', (
+  testWidgets(
+      'Filter bottom sheet applies search query and clears via Reset', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -214,25 +215,30 @@ void main() {
     await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
     await tester.pumpAndSettle();
 
+    expect(find.text('Semua status · Terbaru'), findsOneWidget);
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filter permintaan'), findsOneWidget);
     final searchField = find.byType(TextField);
     expect(searchField, findsOneWidget);
 
     await tester.enterText(searchField, 'Beras');
-    await tester.pump(const Duration(milliseconds: 200));
-
-    // Sebelum 350ms berlalu, item lain masih tampil.
-    expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
-
-    // Setelah melewati 350ms debounce, daftar terfilter.
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Semua status · Terbaru · "Beras"'), findsOneWidget);
     expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
     expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsNothing);
 
-    // Tombol hapus pencarian langsung mengembalikan daftar.
-    await tester.tap(find.byIcon(Icons.close));
+    // Buka kembali sheet dan tekan Reset untuk mengembalikan daftar penuh.
+    await tester.tap(find.text('Filter'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Semua status · Terbaru'), findsOneWidget);
     expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
   });
 
@@ -247,31 +253,43 @@ void main() {
     await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
     await tester.pumpAndSettle();
 
-    // Filter status "Kedaluwarsa" melalui dropdown.
-    await tester.tap(find.text('Semua').first);
+    // Filter status "Kedaluwarsa" melalui Modal Bottom Sheet Filter.
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua status').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kedaluwarsa').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
 
+    expect(find.text('Kedaluwarsa · Terbaru'), findsOneWidget);
     expect(find.text('Susu UHT Kemasan untuk Balita'), findsOneWidget);
     expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsNothing);
 
     // Toggle "Permintaan Saya" (hanya request milik dummyCurrentUserId = 1).
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Permintaan Saya'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Susu UHT Kemasan untuk Balita'), findsNothing);
     expect(find.text('Roti Tawar Gandum untuk Snack Pagi'), findsOneWidget);
 
     // Pencarian tanpa hasil menampilkan empty state + tombol Reset Filter.
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'TidakAdaItemIni');
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Terapkan'));
     await tester.pumpAndSettle();
 
     expect(find.text('Tidak ada permintaan yang cocok'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Reset Filter'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Semua status · Terbaru'), findsOneWidget);
     expect(find.text('Butuh Beras Putih untuk Dapur Umum'), findsOneWidget);
   });
 
@@ -286,6 +304,9 @@ void main() {
     await tester.pumpWidget(
       _buildTestApp(size: const Size(400, 900), currentUserId: null),
     );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Filter'));
     await tester.pumpAndSettle();
 
     final chip = tester.widget<FilterChip>(
@@ -423,7 +444,7 @@ void main() {
   });
 
   testWidgets(
-    'Reset Filter cancels pending debounced search even when query was empty',
+    'Empty state Reset Filter resets filter sheet state and toolbar summary',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -445,28 +466,35 @@ void main() {
       await tester.pumpAndSettle();
 
       // Aktifkan filter "Permintaan Saya" sehingga daftar kosong namun board.query tetap ''.
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilterChip, 'Permintaan Saya'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Terapkan'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Tidak ada permintaan yang cocok'), findsOneWidget);
       expect(provider.query, isEmpty);
-
-      // Ketik kata kunci lalu tekan Reset Filter sebelum debounce 350ms selesai.
-      await tester.enterText(find.byType(TextField), 'Beras');
-      await tester.pump(const Duration(milliseconds: 100));
 
       final resetBtn = find.widgetWithText(OutlinedButton, 'Reset Filter');
       await tester.ensureVisible(resetBtn);
       await tester.tap(resetBtn);
-      await tester.pump();
-
-      // Tunggu melewati durasi debounce 350ms -> query harus tetap kosong.
-      await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
 
       expect(provider.query, isEmpty);
+      expect(provider.mineOnly, isFalse);
+      expect(find.text('Semua status · Terbaru'), findsOneWidget);
+      expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
+
+      // Pastikan sheet yang dibuka ulang juga sudah kembali bersih.
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller?.text, isEmpty);
-      expect(find.text('Telur Ayam Segar untuk Sarapan Anak'), findsOneWidget);
+      final chip = tester.widget<FilterChip>(
+        find.widgetWithText(FilterChip, 'Permintaan Saya'),
+      );
+      expect(chip.selected, isFalse);
     },
   );
 
@@ -481,9 +509,13 @@ void main() {
       await tester.pumpWidget(_buildTestApp(size: const Size(400, 900)));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Semua').first);
+      await tester.tap(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua status').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Terpenuhi').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Buat Permintaan'));

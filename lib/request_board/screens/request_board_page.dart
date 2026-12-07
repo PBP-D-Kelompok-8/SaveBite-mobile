@@ -263,6 +263,13 @@ class _RequestBoardPageState extends State<RequestBoardPage> {
                     onStatusChanged: board.setStatusFilter,
                     onMineChanged: board.setMineOnly,
                     onSortChanged: board.setSort,
+                    onApplyFilters: (values) => board.applyFilters(
+                      query: values.query,
+                      status: values.status,
+                      mineOnly: values.mineOnly,
+                      sort: values.sort,
+                    ),
+                    onResetFilters: board.resetFilters,
                   ),
                 ),
                 Expanded(

@@ -287,6 +287,34 @@ class RequestBoardProvider extends ChangeNotifier {
     return loadRequests(showLoading: true, clearExisting: true);
   }
 
+  /// Menerapkan kombinasi pencarian, status, kepemilikan, dan urutan sekaligus
+  /// dalam satu permintaan jaringan (dipakai oleh Modal Bottom Sheet Filter).
+  Future<void> applyFilters({
+    required String query,
+    required String? status,
+    required bool mineOnly,
+    required String sort,
+  }) {
+    final trimmed = query.trim();
+    final bounded =
+        trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
+    final effectiveMine = isAuthenticated && mineOnly;
+    final effectiveSort = sortChoices.contains(sort) ? sort : sortChoices.first;
+
+    if (bounded == _query &&
+        status == _selectedStatus &&
+        effectiveMine == _mineOnly &&
+        effectiveSort == _selectedSort) {
+      return Future.value();
+    }
+
+    _query = bounded;
+    _selectedStatus = status;
+    _mineOnly = effectiveMine;
+    _selectedSort = effectiveSort;
+    return loadRequests(showLoading: true, clearExisting: true);
+  }
+
   Future<void> resetFilters() {
     _query = '';
     _selectedStatus = null;
