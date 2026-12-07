@@ -8,6 +8,7 @@ import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
 import 'package:savebite_mobile/request_board/screens/request_detail_page.dart';
 import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
 
 Widget _buildDetailTestApp({
   required Widget child,
@@ -73,10 +74,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mode Tamu'), findsOneWidget);
+    expect(find.text('Masuk untuk Menawarkan Bantuan'), findsOneWidget);
     expect(find.byType(OfferCard), findsNothing);
     expect(find.text('Tawarkan Bantuan'), findsNothing);
     expect(find.text('Tandai Terpenuhi'), findsNothing);
-    expect(find.text('Hapus Request'), findsNothing);
+    expect(find.text('Hapus'), findsNothing);
   });
 
   testWidgets(
@@ -94,22 +96,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final offerButton = find.widgetWithText(FilledButton, 'Tawarkan Bantuan');
+      final offerButton =
+          find.widgetWithText(SaveBiteBoardGradientButton, 'Tawarkan Bantuan');
       expect(offerButton, findsOneWidget);
-      expect(tester.widget<FilledButton>(offerButton).onPressed, isNotNull);
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(offerButton).onPressed,
+        isNotNull,
+      );
 
       await tester.tap(offerButton);
       await tester.pumpAndSettle();
 
       expect(find.text('Penawaran ditutup'), findsWidgets);
       final disabledButton =
-          find.widgetWithText(FilledButton, 'Penawaran ditutup');
-      expect(tester.widget<FilledButton>(disabledButton).onPressed, isNull);
+          find.widgetWithText(SaveBiteBoardGradientButton, 'Penawaran ditutup');
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(disabledButton).onPressed,
+        isNull,
+      );
 
       // Refresh tidak boleh mengaktifkan kembali tombol selama halaman terbuka.
       await tester.tap(find.byIcon(Icons.refresh));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(disabledButton).onPressed, isNull);
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(disabledButton).onPressed,
+        isNull,
+      );
     },
   );
 
@@ -145,8 +157,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final button = find.widgetWithText(FilledButton, 'Tawarkan Bantuan');
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    final button =
+        find.widgetWithText(SaveBiteBoardGradientButton, 'Tawarkan Bantuan');
+    expect(
+      tester.widget<SaveBiteBoardGradientButton>(button).onPressed,
+      isNull,
+    );
   });
 
   testWidgets(
@@ -214,9 +230,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Hanya satu badge "Terpilih", dan tombol ganti muncul pada offer lain.
-      expect(find.text('Terpilih'), findsOneWidget);
-      expect(find.text('Ganti ke Penawar Ini'), findsOneWidget);
+      // Hanya satu penanda "Penawar terpilih", dan tombol ganti muncul pada offer lain.
+      expect(find.text('Penawar terpilih'), findsOneWidget);
+      expect(find.text('Ganti ke penawar ini'), findsOneWidget);
 
       // Muat halaman penawar berikutnya.
       final loadMoreBtn = find.text('Muat Penawar Berikutnya');
@@ -228,13 +244,13 @@ void main() {
       expect(find.text('Muat Penawar Berikutnya'), findsNothing);
 
       // Pilih penawar baru dari halaman 2.
-      final switchButtons = find.text('Ganti ke Penawar Ini');
+      final switchButtons = find.text('Ganti ke penawar ini');
       expect(switchButtons, findsNWidgets(2));
       await tester.ensureVisible(switchButtons.last);
       await tester.tap(switchButtons.last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Terpilih'), findsOneWidget);
+      expect(find.text('Penawar terpilih'), findsOneWidget);
     },
   );
 
@@ -261,14 +277,18 @@ void main() {
           find.widgetWithText(FilledButton, 'Tandai Terpenuhi');
       expect(tester.widget<FilledButton>(fulfillBtn).onPressed, isNull);
 
-      final deleteBtn = find.widgetWithText(OutlinedButton, 'Hapus Request');
-      expect(tester.widget<OutlinedButton>(deleteBtn).onPressed, isNotNull);
+      final deleteBtn = find.widgetWithText(SaveBiteDangerButton, 'Hapus');
+      expect(
+        tester.widget<SaveBiteDangerButton>(deleteBtn).onPressed,
+        isNotNull,
+      );
 
+      await tester.ensureVisible(deleteBtn);
       await tester.tap(deleteBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('Hapus Permintaan?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus').last);
       await tester.pumpAndSettle();
 
       expect(deleteCalled, isTrue);

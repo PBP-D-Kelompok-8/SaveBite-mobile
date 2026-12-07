@@ -321,12 +321,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Pilih Penawar A di halaman 1.
-    final selectAButton = find.text('Pilih Offer');
+    final selectAButton = find.text('Pilih penawar');
     await tester.ensureVisible(selectAButton);
     await tester.tap(selectAButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Terpilih'), findsOneWidget);
+    expect(find.text('Penawar terpilih'), findsOneWidget);
 
     // Muat halaman 2 untuk melihat Penawar B.
     final nextPageBtn = find.text('Muat Penawar Berikutnya');
@@ -336,13 +336,13 @@ void main() {
 
     expect(find.text('Penawar B'), findsOneWidget);
 
-    // Ganti ke Penawar B -> hanya B yang bertanda "Terpilih".
-    final switchToB = find.text('Ganti ke Penawar Ini');
+    // Ganti ke Penawar B -> hanya B yang bertanda "Penawar terpilih".
+    final switchToB = find.text('Ganti ke penawar ini');
     await tester.ensureVisible(switchToB);
     await tester.tap(switchToB);
     await tester.pumpAndSettle();
 
-    expect(find.text('Terpilih'), findsOneWidget);
+    expect(find.text('Penawar terpilih'), findsOneWidget);
     final offerCards = tester.widgetList<OfferCard>(find.byType(OfferCard)).toList();
     expect(offerCards.length, 2);
     expect(offerCards[0].isSelected, isFalse); // Penawar A tidak lagi terpilih
@@ -620,7 +620,7 @@ void main() {
     final detailCallsBefore = detailGetCount;
     final offerCallsBefore = offerListRefreshCount;
 
-    final selectBtn = find.text('Pilih Offer');
+    final selectBtn = find.text('Pilih penawar');
     await tester.ensureVisible(selectBtn);
     await tester.tap(selectBtn);
     await tester.pumpAndSettle();

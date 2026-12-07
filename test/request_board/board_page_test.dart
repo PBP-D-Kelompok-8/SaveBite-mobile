@@ -331,11 +331,11 @@ void main() {
 
     expect(find.text('Detail Permintaan'), findsOneWidget);
 
-    final deleteBtn = find.widgetWithText(OutlinedButton, 'Hapus Request');
+    final deleteBtn = find.widgetWithText(FilledButton, 'Hapus');
     await tester.ensureVisible(deleteBtn);
     await tester.tap(deleteBtn);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Food Rescue Request Board'), findsOneWidget);
