@@ -128,10 +128,12 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      final decoded = _decodeJsonMap(response);
-      return PaginatedResponse<FoodRequest>.fromJson(
-        decoded,
-        FoodRequest.fromJson,
+      return _parseJsonResponse(
+        response,
+        (json) => PaginatedResponse<FoodRequest>.fromJson(
+          json,
+          FoodRequest.fromJson,
+        ),
       );
     }
 
@@ -147,7 +149,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -169,7 +171,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -187,7 +189,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      return RequestCreationStatus.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, RequestCreationStatus.fromJson);
     }
 
     if (response.statusCode == 404) {
@@ -228,10 +230,12 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      final decoded = _decodeJsonMap(response);
-      return PaginatedResponse<RequestOffer>.fromJson(
-        decoded,
-        RequestOffer.fromJson,
+      return _parseJsonResponse(
+        response,
+        (json) => PaginatedResponse<RequestOffer>.fromJson(
+          json,
+          RequestOffer.fromJson,
+        ),
       );
     }
 
@@ -250,7 +254,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return RequestOffer.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, RequestOffer.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -267,7 +271,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -284,7 +288,7 @@ class RequestBoardService {
         ));
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -309,6 +313,24 @@ class RequestBoardService {
       throw RequestBoardNetworkException(
         'Terjadi gangguan jaringan saat menghubungi server.',
         cause: e,
+      );
+    }
+  }
+
+  T _parseJsonResponse<T>(
+    http.Response response,
+    T Function(Map<String, dynamic> json) parser,
+  ) {
+    try {
+      final decoded = _decodeJsonMap(response);
+      return parser(decoded);
+    } on RequestBoardApiException {
+      rethrow;
+    } catch (_) {
+      throw RequestBoardApiException(
+        statusCode: response.statusCode,
+        message: 'Format respons server tidak sesuai.',
+        rawBody: response.body,
       );
     }
   }

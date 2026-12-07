@@ -491,5 +491,42 @@ void main() {
         throwsA(isA<RequestBoardNetworkException>()),
       );
     });
+
+    test('wraps HTTP 200 non-JSON HTML and malformed JSON into RequestBoardApiException',
+        () async {
+      var nextBody = '<html>error</html>';
+      final service = RequestBoardService(
+        sessionClient: createAuthedClient((_) async {
+          return http.Response(nextBody, 200);
+        }),
+      );
+
+      await expectLater(
+        service.fetchRequests(),
+        throwsA(
+          isA<RequestBoardApiException>()
+              .having((e) => e.statusCode, 'statusCode', 200)
+              .having((e) => e.rawBody, 'rawBody', '<html>error</html>'),
+        ),
+      );
+
+      nextBody = '{"id": "invalid-int"}';
+      await expectLater(
+        service.fetchRequestDetail(10),
+        throwsA(
+          isA<RequestBoardApiException>()
+              .having((e) => e.statusCode, 'statusCode', 200),
+        ),
+      );
+
+      nextBody = '{broken json';
+      await expectLater(
+        service.submitOffer(10),
+        throwsA(
+          isA<RequestBoardApiException>()
+              .having((e) => e.statusCode, 'statusCode', 200),
+        ),
+      );
+    });
   });
 }

@@ -43,6 +43,7 @@ class RequestBoardProvider extends ChangeNotifier {
   String _selectedSort = 'newest';
 
   int _requestGeneration = 0;
+  int _filterResetVersion = 0;
   bool _disposed = false;
   late bool _lastKnownAuthenticated;
   late int? _lastKnownUserId;
@@ -75,8 +76,11 @@ class RequestBoardProvider extends ChangeNotifier {
   String? get selectedStatus => _selectedStatus;
   bool get mineOnly => _mineOnly;
   String get selectedSort => _selectedSort;
+  int get filterResetVersion => _filterResetVersion;
   bool get hasActiveFilter =>
       _query.trim().isNotEmpty || _selectedStatus != null || _mineOnly;
+  bool get _isDefaultPublicQuery =>
+      !_mineOnly && !hasActiveFilter && _selectedSort == 'newest';
 
   SaveBiteSessionClient get sessionClient => service.sessionClient;
   int? get currentUserId => service.sessionClient.currentUserId;
@@ -102,15 +106,25 @@ class RequestBoardProvider extends ChangeNotifier {
 
     // Batalkan efek respons lama dan segarkan board sesuai akun/tamu baru.
     _requestGeneration++;
-    loadRequests(showLoading: true);
+    loadRequests(showLoading: true, clearExisting: true);
   }
 
   /// Memuat ulang daftar dari halaman 1 dengan parameter filter aktif saat ini.
-  Future<void> loadRequests({bool showLoading = true}) async {
+  Future<void> loadRequests({
+    bool showLoading = true,
+    bool clearExisting = false,
+  }) async {
     final generation = ++_requestGeneration;
     _isLoadingMore = false;
     _errorMessage = null;
     _isForbiddenError = false;
+
+    if (clearExisting) {
+      _requests = [];
+      _currentPage = 1;
+      _totalPages = 1;
+      _totalCount = 0;
+    }
 
     if (showLoading) {
       _boardStatus = RequestBoardStatus.loading;
@@ -137,16 +151,13 @@ class RequestBoardProvider extends ChangeNotifier {
       _notify();
 
       // Simpan cache offline hanya untuk halaman 1 publik (`mine == false`).
-      if (!_mineOnly &&
-          _query.trim().isEmpty &&
-          _selectedStatus == null &&
-          _selectedSort == 'newest') {
+      if (_isDefaultPublicQuery) {
         await _savePublicPage1Cache(response.results);
       }
     } on RequestBoardNetworkException catch (e) {
       if (_disposed || generation != _requestGeneration) return;
 
-      if (!_mineOnly) {
+      if (_isDefaultPublicQuery) {
         final cached = await _loadPublicPage1Cache();
         if (_disposed || generation != _requestGeneration) return;
 
@@ -177,11 +188,17 @@ class RequestBoardProvider extends ChangeNotifier {
       _boardStatus = RequestBoardStatus.error;
       _errorMessage = e.message;
       _notify();
+    } catch (_) {
+      if (_disposed || generation != _requestGeneration) return;
+      _boardStatus = RequestBoardStatus.error;
+      _errorMessage = 'Terjadi kesalahan saat memproses respons server.';
+      _notify();
     }
   }
 
   /// Menarik ulang data terbaru (*pull-to-refresh* / tombol "Coba Lagi").
-  Future<void> refresh() => loadRequests(showLoading: _requests.isEmpty);
+  Future<void> refresh() =>
+      loadRequests(showLoading: _requests.isEmpty, clearExisting: false);
 
   /// Memuat halaman berikutnya (`page + 1`) hanya bila `currentPage < totalPages`.
   /// Jika server merespons `404` (halaman di luar rentang), daftar dimuat ulang
@@ -232,6 +249,11 @@ class RequestBoardProvider extends ChangeNotifier {
       _isLoadingMore = false;
       _errorMessage = e.message;
       _notify();
+    } catch (_) {
+      if (_disposed || generation != _requestGeneration) return;
+      _isLoadingMore = false;
+      _errorMessage = 'Terjadi kesalahan saat memproses respons server.';
+      _notify();
     }
   }
 
@@ -241,13 +263,13 @@ class RequestBoardProvider extends ChangeNotifier {
         trimmed.length > 120 ? trimmed.substring(0, 120) : trimmed;
     if (bounded == _query) return Future.value();
     _query = bounded;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setStatusFilter(String? status) {
     if (status == _selectedStatus) return Future.value();
     _selectedStatus = status;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setMineOnly(bool mine) {
@@ -256,13 +278,13 @@ class RequestBoardProvider extends ChangeNotifier {
     }
     if (mine == _mineOnly) return Future.value();
     _mineOnly = mine;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> setSort(String sort) {
     if (sort == _selectedSort) return Future.value();
     _selectedSort = sort;
-    return loadRequests(showLoading: true);
+    return loadRequests(showLoading: true, clearExisting: true);
   }
 
   Future<void> resetFilters() {
@@ -270,16 +292,58 @@ class RequestBoardProvider extends ChangeNotifier {
     _selectedStatus = null;
     _mineOnly = false;
     _selectedSort = 'newest';
-    return loadRequests(showLoading: true);
+    _filterResetVersion++;
+    return loadRequests(showLoading: true, clearExisting: true);
+  }
+
+  bool _matchesActiveFilters(FoodRequest request) {
+    if (_mineOnly &&
+        currentUserId != null &&
+        request.owner.id != currentUserId) {
+      return false;
+    }
+    if (_selectedStatus != null &&
+        _selectedStatus!.isNotEmpty &&
+        request.effectiveStatus != _selectedStatus) {
+      return false;
+    }
+    final trimmedQuery = _query.trim().toLowerCase();
+    if (trimmedQuery.isNotEmpty) {
+      final matchesQuery = request.title.toLowerCase().contains(trimmedQuery) ||
+          request.foodItem.toLowerCase().contains(trimmedQuery) ||
+          request.location.toLowerCase().contains(trimmedQuery);
+      if (!matchesQuery) return false;
+    }
+    return true;
   }
 
   /// Menyisipkan atau memperbarui item lokal setelah create/detail kembali.
   void upsertRequest(FoodRequest request) {
     final idx = _requests.indexWhere((item) => item.id == request.id);
+    final matches = _matchesActiveFilters(request);
+
     if (idx != -1) {
-      final updated = List<FoodRequest>.from(_requests);
-      updated[idx] = request;
-      _requests = updated;
+      if (matches) {
+        final updated = List<FoodRequest>.from(_requests);
+        updated[idx] = request;
+        _requests = updated;
+      } else {
+        _requests = _requests.where((item) => item.id != request.id).toList();
+        if (_totalCount > 0) {
+          _totalCount--;
+        }
+      }
+      _notify();
+      return;
+    }
+
+    if (!matches) return;
+
+    if (_selectedSort == 'oldest') {
+      if (!hasNextPage) {
+        _requests = [..._requests, request];
+      }
+      _totalCount++;
     } else {
       _requests = [request, ..._requests];
       _totalCount++;

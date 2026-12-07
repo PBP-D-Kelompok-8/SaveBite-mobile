@@ -4,6 +4,7 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/services/idempotency_draft_store.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/request_board/services/session_client.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 
 /// Exception untuk error validasi per field dari server (`400 Bad Request`).
 class RequestFormValidationException implements Exception {
@@ -59,6 +60,13 @@ class RequestFormPage extends StatefulWidget {
 }
 
 class _RequestFormPageState extends State<RequestFormPage> {
+  static const Set<String> _step1Fields = {
+    'title',
+    'food_item',
+    'quantity',
+    'unit',
+  };
+
   final _step1FormKey = GlobalKey<FormState>();
   final _step2FormKey = GlobalKey<FormState>();
 
@@ -151,7 +159,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
     if (trimmed.isEmpty) {
       return 'Judul permintaan wajib diisi.';
     }
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Judul maksimal 120 karakter.';
     }
     return null;
@@ -162,7 +170,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
     if (trimmed.isEmpty) {
       return 'Nama bahan makanan wajib diisi.';
     }
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Nama bahan makanan maksimal 120 karakter.';
     }
     return null;
@@ -192,7 +200,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   String? _validateLocation(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.length > 120) {
+    if (trimmed.characters.length > 120) {
       return 'Lokasi maksimal 120 karakter.';
     }
     return null;
@@ -200,7 +208,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
 
   String? _validateDescription(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.length > 1000) {
+    if (trimmed.characters.length > 1000) {
       return 'Deskripsi maksimal 1.000 karakter.';
     }
     return null;
@@ -332,17 +340,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       }
     } on RequestFormValidationException catch (e) {
       if (!mounted) return;
-      final step1Fields = {'title', 'food_item', 'quantity', 'unit'};
-      final hasStep1Error = e.fieldErrors.keys.any(step1Fields.contains);
-
-      setState(() {
-        _serverErrors = Map<String, String>.from(e.fieldErrors);
-        _generalError = e.generalError;
-        _isSubmitting = false;
-        if (hasStep1Error) {
-          _currentStep = 0;
-        }
-      });
+      _applyValidationErrors(e.fieldErrors, generalError: e.generalError);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -384,17 +382,10 @@ class _RequestFormPageState extends State<RequestFormPage> {
       await _draftStore?.clear();
       _lockedPayload = null;
       if (!mounted) return;
-      final step1Fields = {'title', 'food_item', 'quantity', 'unit'};
-      final hasStep1Error = e.fieldErrors.keys.any(step1Fields.contains);
-
-      setState(() {
-        _serverErrors = Map<String, String>.from(e.fieldErrors);
-        _generalError = e.fieldErrors.isEmpty ? e.message : null;
-        _isSubmitting = false;
-        if (hasStep1Error) {
-          _currentStep = 0;
-        }
-      });
+      _applyValidationErrors(
+        e.fieldErrors,
+        generalError: e.fieldErrors.isEmpty ? e.message : null,
+      );
     } on RequestBoardForbiddenException catch (e) {
       await _draftStore?.clear();
       _lockedPayload = null;
@@ -479,14 +470,19 @@ class _RequestFormPageState extends State<RequestFormPage> {
     }
   }
 
-  String _formatDateTime(DateTime dt) {
-    final local = dt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year.toString();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$minute';
+  void _applyValidationErrors(
+    Map<String, String> fieldErrors, {
+    String? generalError,
+  }) {
+    final hasStep1Error = fieldErrors.keys.any(_step1Fields.contains);
+    setState(() {
+      _serverErrors = Map<String, String>.from(fieldErrors);
+      _generalError = generalError;
+      _isSubmitting = false;
+      if (hasStep1Error) {
+        _currentStep = 0;
+      }
+    });
   }
 
   @override
@@ -799,7 +795,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                     Expanded(
                                       child: Text(
                                         _expiresAt != null
-                                            ? _formatDateTime(_expiresAt!)
+                                            ? formatRequestDateTime(_expiresAt!)
                                             : 'Default (+24 jam dari pembuatan)',
                                         style: Theme.of(context)
                                             .textTheme
@@ -845,7 +841,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
                                 unit: _selectedUnit ?? '-',
                                 location: _locationController.text.trim(),
                                 expiresAtLabel: _expiresAt != null
-                                    ? _formatDateTime(_expiresAt!)
+                                    ? formatRequestDateTime(_expiresAt!)
                                     : 'Default (+24 jam)',
                               ),
                             ],
