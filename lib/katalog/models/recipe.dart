@@ -92,6 +92,7 @@ class RecipeDetail {
     final tags = <String>[];
     if (rawTags is List) {
       for (final tag in rawTags) {
+        if (tag == null) continue;
         final text = tag.toString().trim();
         if (text.isNotEmpty) {
           tags.add(text);
@@ -120,7 +121,7 @@ class RecipeDetail {
       youtube: (json['youtube'] ?? '').toString(),
       source: (json['source'] ?? '').toString(),
       ingredients: ingredients,
-      isSaved: json['is_saved'] as bool? ?? false,
+      isSaved: json['is_saved'] == true,
       bookmarkId: (json['bookmark_id'] as num?)?.toInt(),
     );
   }
