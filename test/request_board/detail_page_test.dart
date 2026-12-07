@@ -2,22 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/request_board/data/dummy_requests.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
 import 'package:savebite_mobile/request_board/screens/request_detail_page.dart';
 import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 Widget _buildDetailTestApp({
   required Widget child,
   Size size = const Size(360, 800),
 }) {
   return MaterialApp(
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      useMaterial3: true,
-    ),
+    theme: SaveBiteTheme.build(),
     home: MediaQuery(
       data: MediaQueryData(size: size),
       child: child,
@@ -26,38 +26,43 @@ Widget _buildDetailTestApp({
 }
 
 void main() {
-  final ownedOfferedRequest = dummyFoodRequests[1]; // id: 2, owner: 1, selectedOfferId: 101
-  final otherActiveRequest = dummyFoodRequests[2]; // id: 3, owner: 2, active, hasOffered: false
-  final fulfilledOwnedRequest = dummyFoodRequests[4]; // id: 5, owner: 1, fulfilled
+  final ownedOfferedRequest =
+      dummyFoodRequests[1]; // id: 2, owner: 1, selectedOfferId: 101
+  final otherActiveRequest =
+      dummyFoodRequests[2]; // id: 3, owner: 2, active, hasOffered: false
+  final fulfilledOwnedRequest =
+      dummyFoodRequests[4]; // id: 5, owner: 1, fulfilled
   final expiredOtherRequest = dummyFoodRequests[5]; // id: 6, owner: 4, expired
 
-  testWidgets('Mobile and tablet layouts render all attributes without overflow',
-      (WidgetTester tester) async {
-    for (final size in [const Size(360, 800), const Size(840, 900)]) {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
+  testWidgets(
+    'Mobile and tablet layouts render all attributes without overflow',
+    (WidgetTester tester) async {
+      for (final size in [const Size(360, 800), const Size(840, 900)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
 
-      await tester.pumpWidget(
-        _buildDetailTestApp(
-          size: size,
-          child: RequestDetailPage(
-            request: ownedOfferedRequest,
-            currentUserId: 1,
+        await tester.pumpWidget(
+          _buildDetailTestApp(
+            size: size,
+            child: RequestDetailPage(
+              request: ownedOfferedRequest,
+              currentUserId: 1,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text(ownedOfferedRequest.title), findsOneWidget);
-      expect(find.text(ownedOfferedRequest.description), findsOneWidget);
-      expect(find.text(ownedOfferedRequest.location), findsOneWidget);
-      expect(find.text('Dapur Komunitas Menteng (Anda)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    }
+        expect(find.text(ownedOfferedRequest.title), findsOneWidget);
+        expect(find.text(ownedOfferedRequest.description), findsOneWidget);
+        expect(find.text(ownedOfferedRequest.location), findsOneWidget);
+        expect(find.text('Dapur Komunitas Menteng (Anda)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
 
-    tester.view.resetPhysicalSize();
-    tester.view.resetDevicePixelRatio();
-  });
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    },
+  );
 
   testWidgets('Guest mode hides offers and write actions', (
     WidgetTester tester,
@@ -73,10 +78,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mode Tamu'), findsOneWidget);
+    expect(find.text('Masuk untuk Menawarkan Bantuan'), findsOneWidget);
     expect(find.byType(OfferCard), findsNothing);
     expect(find.text('Tawarkan Bantuan'), findsNothing);
     expect(find.text('Tandai Terpenuhi'), findsNothing);
-    expect(find.text('Hapus Request'), findsNothing);
+    expect(find.text('Hapus'), findsNothing);
   });
 
   testWidgets(
@@ -94,22 +100,36 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final offerButton = find.widgetWithText(FilledButton, 'Tawarkan Bantuan');
+      final offerButton = find.widgetWithText(
+        SaveBiteBoardGradientButton,
+        'Tawarkan Bantuan',
+      );
       expect(offerButton, findsOneWidget);
-      expect(tester.widget<FilledButton>(offerButton).onPressed, isNotNull);
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(offerButton).onPressed,
+        isNotNull,
+      );
 
       await tester.tap(offerButton);
       await tester.pumpAndSettle();
 
       expect(find.text('Penawaran ditutup'), findsWidgets);
-      final disabledButton =
-          find.widgetWithText(FilledButton, 'Penawaran ditutup');
-      expect(tester.widget<FilledButton>(disabledButton).onPressed, isNull);
+      final disabledButton = find.widgetWithText(
+        SaveBiteBoardGradientButton,
+        'Penawaran ditutup',
+      );
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(disabledButton).onPressed,
+        isNull,
+      );
 
       // Refresh tidak boleh mengaktifkan kembali tombol selama halaman terbuka.
       await tester.tap(find.byIcon(Icons.refresh));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(disabledButton).onPressed, isNull);
+      expect(
+        tester.widget<SaveBiteBoardGradientButton>(disabledButton).onPressed,
+        isNull,
+      );
     },
   );
 
@@ -137,16 +157,19 @@ void main() {
 
     await tester.pumpWidget(
       _buildDetailTestApp(
-        child: RequestDetailPage(
-          request: expiredNotOffered,
-          currentUserId: 99,
-        ),
+        child: RequestDetailPage(request: expiredNotOffered, currentUserId: 99),
       ),
     );
     await tester.pumpAndSettle();
 
-    final button = find.widgetWithText(FilledButton, 'Tawarkan Bantuan');
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    final button = find.widgetWithText(
+      SaveBiteBoardGradientButton,
+      'Tawarkan Bantuan',
+    );
+    expect(
+      tester.widget<SaveBiteBoardGradientButton>(button).onPressed,
+      isNull,
+    );
   });
 
   testWidgets(
@@ -214,9 +237,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Hanya satu badge "Terpilih", dan tombol ganti muncul pada offer lain.
-      expect(find.text('Terpilih'), findsOneWidget);
-      expect(find.text('Ganti ke Penawar Ini'), findsOneWidget);
+      // Hanya satu penanda "Penawar terpilih", dan tombol ganti muncul pada offer lain.
+      expect(find.text('Penawar terpilih'), findsOneWidget);
+      expect(find.text('Ganti ke penawar ini'), findsOneWidget);
 
       // Muat halaman penawar berikutnya.
       final loadMoreBtn = find.text('Muat Penawar Berikutnya');
@@ -228,13 +251,13 @@ void main() {
       expect(find.text('Muat Penawar Berikutnya'), findsNothing);
 
       // Pilih penawar baru dari halaman 2.
-      final switchButtons = find.text('Ganti ke Penawar Ini');
+      final switchButtons = find.text('Ganti ke penawar ini');
       expect(switchButtons, findsNWidgets(2));
       await tester.ensureVisible(switchButtons.last);
       await tester.tap(switchButtons.last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Terpilih'), findsOneWidget);
+      expect(find.text('Penawar terpilih'), findsOneWidget);
     },
   );
 
@@ -257,18 +280,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final fulfillBtn =
-          find.widgetWithText(FilledButton, 'Tandai Terpenuhi');
+      final fulfillBtn = find.widgetWithText(FilledButton, 'Tandai Terpenuhi');
       expect(tester.widget<FilledButton>(fulfillBtn).onPressed, isNull);
 
-      final deleteBtn = find.widgetWithText(OutlinedButton, 'Hapus Request');
-      expect(tester.widget<OutlinedButton>(deleteBtn).onPressed, isNotNull);
+      final deleteBtn = find.widgetWithText(SaveBiteDangerButton, 'Hapus');
+      expect(
+        tester.widget<SaveBiteDangerButton>(deleteBtn).onPressed,
+        isNotNull,
+      );
 
+      await tester.ensureVisible(deleteBtn);
       await tester.tap(deleteBtn);
       await tester.pumpAndSettle();
 
       expect(find.text('Hapus Permintaan?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus').last);
       await tester.pumpAndSettle();
 
       expect(deleteCalled, isTrue);
@@ -317,6 +343,81 @@ void main() {
 
       expect(find.text('Mode Tamu'), findsOneWidget);
       expect(find.byType(OfferCard), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Delete confirmation dialog cancels cleanly when Batal is tapped',
+    (WidgetTester tester) async {
+      var deleteCalled = false;
+
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: fulfilledOwnedRequest,
+            currentUserId: 1,
+            onDeleteRequest: (_) async {
+              deleteCalled = true;
+              return true;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final deleteBtn = find.widgetWithText(SaveBiteDangerButton, 'Hapus');
+      await tester.ensureVisible(deleteBtn);
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Permintaan?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Permintaan?'), findsNothing);
+      expect(deleteCalled, isFalse);
+    },
+  );
+
+  testWidgets(
+    'Guest CTA on detail supports custom onNavigateToLogin and LoginPage fallback',
+    (WidgetTester tester) async {
+      var customLoginCalls = 0;
+
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: ownedOfferedRequest,
+            currentUserId: null,
+            onNavigateToLogin: () => customLoginCalls++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cta = find.text('Masuk untuk Menawarkan Bantuan');
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+      expect(customLoginCalls, 1);
+
+      // Tanpa onNavigateToLogin, fallback membuka LoginPage global.
+      await tester.pumpWidget(
+        _buildDetailTestApp(
+          child: RequestDetailPage(
+            request: ownedOfferedRequest,
+            currentUserId: null,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(cta);
+      await tester.tap(cta);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

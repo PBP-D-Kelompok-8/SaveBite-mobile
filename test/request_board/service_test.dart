@@ -80,78 +80,76 @@ void main() {
       expect(customClient.baseUrl, 'http://127.0.0.1:8000');
     });
 
-    test('login posts JSON to /api/v1/auth/token/ and stores token and identity',
-        () async {
-      late http.Request capturedPost;
+    test(
+      'login posts JSON to /api/v1/auth/token/ and stores token and identity',
+      () async {
+        late http.Request capturedPost;
 
-      final mockHttp = MockClient((request) async {
-        if (request.method == 'POST' && request.url.path == '/api/v1/auth/token/') {
-          capturedPost = request;
-          return http.Response(
-            jsonEncode({
-              'token': 'signed-tok-999',
-              'user_id': 7,
-              'username': 'owner1',
-            }),
-            200,
-          );
-        }
+        final mockHttp = MockClient((request) async {
+          if (request.method == 'POST' &&
+              request.url.path == '/api/v1/auth/token/') {
+            capturedPost = request;
+            return http.Response(
+              jsonEncode({
+                'token': 'signed-tok-999',
+                'user_id': 7,
+                'username': 'owner1',
+              }),
+              200,
+            );
+          }
 
-        return http.Response('Not found', 404);
-      });
+          return http.Response('Not found', 404);
+        });
 
-      final session = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: mockHttp,
-      );
-
-      await session.login(
-        username: 'owner1',
-        password: 'secret',
-      );
-
-      expect(session.isAuthenticated, isTrue);
-      expect(session.token, 'signed-tok-999');
-      expect(session.currentUserId, 7);
-      expect(session.currentUsername, 'owner1');
-
-      final body = jsonDecode(capturedPost.body) as Map<String, dynamic>;
-      expect(body['username'], 'owner1');
-      expect(body['password'], 'secret');
-      expect(capturedPost.headers['Authorization'], isNull);
-    });
-
-    test('login throws SaveBiteAuthException when credentials rejected (400)',
-        () async {
-      final mockHttp = MockClient((request) async {
-        return http.Response(
-          jsonEncode({'detail': 'Username atau password salah.'}),
-          400,
+        final session = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: mockHttp,
         );
-      });
 
-      final session = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: mockHttp,
-      );
+        await session.login(username: 'owner1', password: 'secret');
 
-      await expectLater(
-        () => session.login(username: 'bad', password: 'wrong'),
-        throwsA(isA<SaveBiteAuthException>()),
-      );
-      expect(session.isAuthenticated, isFalse);
-    });
+        expect(session.isAuthenticated, isTrue);
+        expect(session.token, 'signed-tok-999');
+        expect(session.currentUserId, 7);
+        expect(session.currentUsername, 'owner1');
+
+        final body = jsonDecode(capturedPost.body) as Map<String, dynamic>;
+        expect(body['username'], 'owner1');
+        expect(body['password'], 'secret');
+        expect(capturedPost.headers['Authorization'], isNull);
+      },
+    );
+
+    test(
+      'login throws SaveBiteAuthException when credentials rejected (400)',
+      () async {
+        final mockHttp = MockClient((request) async {
+          return http.Response(
+            jsonEncode({'detail': 'Username atau password salah.'}),
+            400,
+          );
+        });
+
+        final session = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: mockHttp,
+        );
+
+        await expectLater(
+          () => session.login(username: 'bad', password: 'wrong'),
+          throwsA(isA<SaveBiteAuthException>()),
+        );
+        expect(session.isAuthenticated, isFalse);
+      },
+    );
 
     test('logout clears local token and user identity', () async {
       final session = SaveBiteSessionClient(
         baseUrl: 'https://example.test',
         httpClient: MockClient((_) async => http.Response('', 200)),
       );
-      session.setSession(
-        token: 'tok-1',
-        userId: 7,
-        username: 'owner1',
-      );
+      session.setSession(token: 'tok-1', userId: 7, username: 'owner1');
 
       await session.logout();
 
@@ -170,53 +168,51 @@ void main() {
         baseUrl: 'https://example.test',
         httpClient: MockClient(handler),
       );
-      client.setSession(
-        token: 'tok-xyz',
-        userId: 7,
-        username: 'owner1',
-      );
+      client.setSession(token: 'tok-xyz', userId: 7, username: 'owner1');
       return client;
     }
 
-    test('fetchRequests sends filter query params and parses pagination',
-        () async {
-      late Uri capturedUri;
-      final service = RequestBoardService(
-        sessionClient: createAuthedClient((request) async {
-          capturedUri = request.url;
-          return http.Response(
-            jsonEncode({
-              'count': 21,
-              'page': 1,
-              'page_size': 20,
-              'total_pages': 2,
-              'results': [_sampleRequestJson()],
-            }),
-            200,
-          );
-        }),
-      );
+    test(
+      'fetchRequests sends filter query params and parses pagination',
+      () async {
+        late Uri capturedUri;
+        final service = RequestBoardService(
+          sessionClient: createAuthedClient((request) async {
+            capturedUri = request.url;
+            return http.Response(
+              jsonEncode({
+                'count': 21,
+                'page': 1,
+                'page_size': 20,
+                'total_pages': 2,
+                'results': [_sampleRequestJson()],
+              }),
+              200,
+            );
+          }),
+        );
 
-      final longQuery = 'a' * 150;
-      final result = await service.fetchRequests(
-        page: 1,
-        query: longQuery,
-        status: 'offered',
-        mine: true,
-        sort: 'oldest',
-      );
+        final longQuery = 'a' * 150;
+        final result = await service.fetchRequests(
+          page: 1,
+          query: longQuery,
+          status: 'offered',
+          mine: true,
+          sort: 'oldest',
+        );
 
-      expect(capturedUri.path, '/api/v1/requests/');
-      expect(capturedUri.queryParameters['page'], '1');
-      expect(capturedUri.queryParameters['q']!.length, 120);
-      expect(capturedUri.queryParameters['status'], 'offered');
-      expect(capturedUri.queryParameters['mine'], 'true');
-      expect(capturedUri.queryParameters['sort'], 'oldest');
+        expect(capturedUri.path, '/api/v1/requests/');
+        expect(capturedUri.queryParameters['page'], '1');
+        expect(capturedUri.queryParameters['q']!.length, 120);
+        expect(capturedUri.queryParameters['status'], 'offered');
+        expect(capturedUri.queryParameters['mine'], 'true');
+        expect(capturedUri.queryParameters['sort'], 'oldest');
 
-      expect(result.count, 21);
-      expect(result.hasNextPage, isTrue);
-      expect(result.results.single.id, 10);
-    });
+        expect(result.count, 21);
+        expect(result.hasNextPage, isTrue);
+        expect(result.results.single.id, 10);
+      },
+    );
 
     test('fetchRequestDetail fetches and parses single FoodRequest', () async {
       late Uri capturedUri;
@@ -233,9 +229,7 @@ void main() {
       expect(detail.id, 42);
     });
 
-    test(
-        'createRequest sends Idempotency-Key, Authorization Token, strict payload, and accepts 201/200',
-        () async {
+    test('createRequest sends Idempotency-Key, Authorization Token, strict payload, and accepts 201/200', () async {
       late http.Request capturedRequest;
       var statusToReturn = 201;
 
@@ -257,10 +251,7 @@ void main() {
       );
       const key = '123e4567-e89b-42d3-a456-426614174000';
 
-      final created = await service.createRequest(
-        payload,
-        idempotencyKey: key,
-      );
+      final created = await service.createRequest(payload, idempotencyKey: key);
       expect(created.id, 99);
       expect(capturedRequest.method, 'POST');
       expect(capturedRequest.url.path, '/api/v1/requests/');
@@ -280,38 +271,40 @@ void main() {
       expect(replayed.id, 99);
     });
 
-    test('fetchRequestCreationStatus returns status on 200 and null on 404',
-        () async {
-      var return404 = false;
-      final service = RequestBoardService(
-        sessionClient: createAuthedClient((request) async {
-          expect(
-            request.url.path,
-            '/api/v1/request-creations/123e4567-e89b-42d3-a456-426614174000/',
-          );
-          if (return404) {
-            return http.Response(jsonEncode({'detail': 'Not found.'}), 404);
-          }
-          return http.Response(
-            jsonEncode({'state': 'created', 'request_id': 99}),
-            200,
-          );
-        }),
-      );
+    test(
+      'fetchRequestCreationStatus returns status on 200 and null on 404',
+      () async {
+        var return404 = false;
+        final service = RequestBoardService(
+          sessionClient: createAuthedClient((request) async {
+            expect(
+              request.url.path,
+              '/api/v1/request-creations/123e4567-e89b-42d3-a456-426614174000/',
+            );
+            if (return404) {
+              return http.Response(jsonEncode({'detail': 'Not found.'}), 404);
+            }
+            return http.Response(
+              jsonEncode({'state': 'created', 'request_id': 99}),
+              200,
+            );
+          }),
+        );
 
-      final created = await service.fetchRequestCreationStatus(
-        '123e4567-e89b-42d3-a456-426614174000',
-      );
-      expect(created, isNotNull);
-      expect(created!.isCreated, isTrue);
-      expect(created.requestId, 99);
+        final created = await service.fetchRequestCreationStatus(
+          '123e4567-e89b-42d3-a456-426614174000',
+        );
+        expect(created, isNotNull);
+        expect(created!.isCreated, isTrue);
+        expect(created.requestId, 99);
 
-      return404 = true;
-      final missing = await service.fetchRequestCreationStatus(
-        '123e4567-e89b-42d3-a456-426614174000',
-      );
-      expect(missing, isNull);
-    });
+        return404 = true;
+        final missing = await service.fetchRequestCreationStatus(
+          '123e4567-e89b-42d3-a456-426614174000',
+        );
+        expect(missing, isNull);
+      },
+    );
 
     test('deleteRequest sends empty body and expects 204', () async {
       late http.Request capturedRequest;
@@ -330,32 +323,34 @@ void main() {
       expect(capturedRequest.headers['Authorization'], 'Token tok-xyz');
     });
 
-    test('fetchOffers sends page parameter and parses RequestOffer list',
-        () async {
-      late Uri capturedUri;
-      final service = RequestBoardService(
-        sessionClient: createAuthedClient((request) async {
-          capturedUri = request.url;
-          return http.Response(
-            jsonEncode({
-              'count': 1,
-              'page': 2,
-              'page_size': 20,
-              'total_pages': 2,
-              'results': [_sampleOfferJson()],
-            }),
-            200,
-          );
-        }),
-      );
+    test(
+      'fetchOffers sends page parameter and parses RequestOffer list',
+      () async {
+        late Uri capturedUri;
+        final service = RequestBoardService(
+          sessionClient: createAuthedClient((request) async {
+            capturedUri = request.url;
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'page': 2,
+                'page_size': 20,
+                'total_pages': 2,
+                'results': [_sampleOfferJson()],
+              }),
+              200,
+            );
+          }),
+        );
 
-      final offers = await service.fetchOffers(10, page: 2);
+        final offers = await service.fetchOffers(10, page: 2);
 
-      expect(capturedUri.path, '/api/v1/requests/10/offers/');
-      expect(capturedUri.queryParameters['page'], '2');
-      expect(offers.hasNextPage, isFalse);
-      expect(offers.results.single.id, 55);
-    });
+        expect(capturedUri.path, '/api/v1/requests/10/offers/');
+        expect(capturedUri.queryParameters['page'], '2');
+        expect(offers.hasNextPage, isFalse);
+        expect(offers.results.single.id, 55);
+      },
+    );
 
     test('submitOffer sends {} body and accepts 201 and 200 replay', () async {
       late http.Request capturedRequest;
@@ -378,28 +373,30 @@ void main() {
       expect(offer2.id, 55);
     });
 
-    test('selectOffer sends PATCH with offer_id and returns updated FoodRequest',
-        () async {
-      late http.Request capturedRequest;
-      final service = RequestBoardService(
-        sessionClient: createAuthedClient((request) async {
-          capturedRequest = request;
-          return http.Response(
-            jsonEncode(
-              _sampleRequestJson(status: 'offered', selectedOfferId: 55),
-            ),
-            200,
-          );
-        }),
-      );
+    test(
+      'selectOffer sends PATCH with offer_id and returns updated FoodRequest',
+      () async {
+        late http.Request capturedRequest;
+        final service = RequestBoardService(
+          sessionClient: createAuthedClient((request) async {
+            capturedRequest = request;
+            return http.Response(
+              jsonEncode(
+                _sampleRequestJson(status: 'offered', selectedOfferId: 55),
+              ),
+              200,
+            );
+          }),
+        );
 
-      final updated = await service.selectOffer(10, 55);
+        final updated = await service.selectOffer(10, 55);
 
-      expect(capturedRequest.method, 'PATCH');
-      expect(capturedRequest.url.path, '/api/v1/requests/10/selection/');
-      expect(jsonDecode(capturedRequest.body), {'offer_id': 55});
-      expect(updated.selectedOfferId, 55);
-    });
+        expect(capturedRequest.method, 'PATCH');
+        expect(capturedRequest.url.path, '/api/v1/requests/10/selection/');
+        expect(jsonDecode(capturedRequest.body), {'offer_id': 55});
+        expect(updated.selectedOfferId, 55);
+      },
+    );
 
     test('fulfillRequest sends PATCH with status fulfilled', () async {
       late http.Request capturedRequest;
@@ -459,7 +456,9 @@ void main() {
       );
 
       nextStatus = 403;
-      nextBody = jsonEncode({'detail': 'Authentication credentials were not provided.'});
+      nextBody = jsonEncode({
+        'detail': 'Authentication credentials were not provided.',
+      });
       await expectLater(
         service.submitOffer(10),
         throwsA(isA<RequestBoardForbiddenException>()),
@@ -480,8 +479,11 @@ void main() {
       await expectLater(
         service.submitOffer(10),
         throwsA(
-          isA<RequestBoardConflictException>()
-              .having((e) => e.code, 'code', 'offers_closed'),
+          isA<RequestBoardConflictException>().having(
+            (e) => e.code,
+            'code',
+            'offers_closed',
+          ),
         ),
       );
 
@@ -489,6 +491,48 @@ void main() {
       await expectLater(
         service.fetchRequests(),
         throwsA(isA<RequestBoardNetworkException>()),
+      );
+    });
+
+    test('wraps HTTP 200 non-JSON HTML and malformed JSON into RequestBoardApiException', () async {
+      var nextBody = '<html>error</html>';
+      final service = RequestBoardService(
+        sessionClient: createAuthedClient((_) async {
+          return http.Response(nextBody, 200);
+        }),
+      );
+
+      await expectLater(
+        service.fetchRequests(),
+        throwsA(
+          isA<RequestBoardApiException>()
+              .having((e) => e.statusCode, 'statusCode', 200)
+              .having((e) => e.rawBody, 'rawBody', '<html>error</html>'),
+        ),
+      );
+
+      nextBody = '{"id": "invalid-int"}';
+      await expectLater(
+        service.fetchRequestDetail(10),
+        throwsA(
+          isA<RequestBoardApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            200,
+          ),
+        ),
+      );
+
+      nextBody = '{broken json';
+      await expectLater(
+        service.submitOffer(10),
+        throwsA(
+          isA<RequestBoardApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            200,
+          ),
+        ),
       );
     });
   });

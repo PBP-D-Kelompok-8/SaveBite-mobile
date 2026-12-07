@@ -98,39 +98,7 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.restaurant_rounded),
-            title: const Text('Katalog Resep Bahan Sisa'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const KatalogPage()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.forum_rounded),
-            title: const Text('Request Board'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const RequestBoardPage()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.analytics_rounded),
-            title: const Text('Jurnal Jejak Makanan'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const JurnalPage()),
-              );
-            },
-          ),
+          
           ListTile(
             leading: const Icon(Icons.restaurant_menu_rounded),
             title: const Text('Food Rescue Planner'),
@@ -145,7 +113,18 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
-          // Menu untuk Resep Komunitas
+          ListTile(
+            leading: const Icon(Icons.restaurant_rounded),
+            title: const Text('Katalog Resep Bahan Sisa'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const KatalogPage()),
+              );
+            },
+          ),
+
           ListTile(
             leading: const Icon(Icons.menu_book_rounded),
             title: const Text('Resep Komunitas'),
@@ -157,6 +136,34 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
+          
+          ListTile(
+            leading: const Icon(Icons.forum_rounded),
+            title: const Text('Request Board'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const RequestBoardPage()),
+              );
+            },
+          ),
+          
+          ListTile(
+            leading: const Icon(Icons.analytics_rounded),
+            title: const Text('Jurnal Jejak Makanan'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const JurnalPage()),
+              );
+            },
+          ),
+          
+          
+          // Menu untuk Resep Komunitas
+          
           if (session != null) ...[
             const Divider(),
             if (isAuthenticated)

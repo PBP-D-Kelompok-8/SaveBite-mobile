@@ -83,9 +83,8 @@ class RequestBoardConflictException extends RequestBoardApiException {
 class RequestBoardService {
   final SaveBiteSessionClient sessionClient;
 
-  RequestBoardService({
-    SaveBiteSessionClient? sessionClient,
-  }) : sessionClient = sessionClient ?? SaveBiteSessionClient();
+  RequestBoardService({SaveBiteSessionClient? sessionClient})
+    : sessionClient = sessionClient ?? SaveBiteSessionClient();
 
   String get baseUrl => sessionClient.baseUrl;
 
@@ -97,14 +96,13 @@ class RequestBoardService {
     bool mine = false,
     String? sort,
   }) async {
-    final queryParams = <String, String>{
-      'page': page.toString(),
-    };
+    final queryParams = <String, String>{'page': page.toString()};
 
     final trimmedQuery = query?.trim();
     if (trimmedQuery != null && trimmedQuery.isNotEmpty) {
-      queryParams['q'] =
-          trimmedQuery.length > 120 ? trimmedQuery.substring(0, 120) : trimmedQuery;
+      queryParams['q'] = trimmedQuery.length > 120
+          ? trimmedQuery.substring(0, 120)
+          : trimmedQuery;
     }
 
     if (status != null && status.isNotEmpty) {
@@ -122,16 +120,15 @@ class RequestBoardService {
     final uri = Uri.parse('$baseUrl/api/v1/requests/')
         .replace(queryParameters: queryParams);
 
-    final response = await _execute(() => sessionClient.send(
-          method: 'GET',
-          uri: uri,
-        ));
+    final response = await _execute(
+      () => sessionClient.send(method: 'GET', uri: uri),
+    );
 
     if (response.statusCode == 200) {
-      final decoded = _decodeJsonMap(response);
-      return PaginatedResponse<FoodRequest>.fromJson(
-        decoded,
-        FoodRequest.fromJson,
+      return _parseJsonResponse(
+        response,
+        (json) =>
+            PaginatedResponse<FoodRequest>.fromJson(json, FoodRequest.fromJson),
       );
     }
 
@@ -141,13 +138,12 @@ class RequestBoardService {
   /// Mengambil detail satu request (`GET /api/v1/requests/<id>/`).
   Future<FoodRequest> fetchRequestDetail(int id) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$id/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'GET',
-          uri: uri,
-        ));
+    final response = await _execute(
+      () => sessionClient.send(method: 'GET', uri: uri),
+    );
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -160,16 +156,18 @@ class RequestBoardService {
     required String idempotencyKey,
   }) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'POST',
-          uri: uri,
-          contentType: 'application/json',
-          extraHeaders: {'Idempotency-Key': idempotencyKey},
-          body: jsonEncode(payload.toJson()),
-        ));
+    final response = await _execute(
+      () => sessionClient.send(
+        method: 'POST',
+        uri: uri,
+        contentType: 'application/json',
+        extraHeaders: {'Idempotency-Key': idempotencyKey},
+        body: jsonEncode(payload.toJson()),
+      ),
+    );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -181,13 +179,12 @@ class RequestBoardService {
     String idempotencyKey,
   ) async {
     final uri = Uri.parse('$baseUrl/api/v1/request-creations/$idempotencyKey/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'GET',
-          uri: uri,
-        ));
+    final response = await _execute(
+      () => sessionClient.send(method: 'GET', uri: uri),
+    );
 
     if (response.statusCode == 200) {
-      return RequestCreationStatus.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, RequestCreationStatus.fromJson);
     }
 
     if (response.statusCode == 404) {
@@ -201,10 +198,9 @@ class RequestBoardService {
   /// Mengirim body kosong dan mengharapkan `204 No Content`.
   Future<void> deleteRequest(int id) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$id/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'DELETE',
-          uri: uri,
-        ));
+    final response = await _execute(
+      () => sessionClient.send(method: 'DELETE', uri: uri),
+    );
 
     if (response.statusCode == 204 || response.statusCode == 200) {
       return;
@@ -222,16 +218,17 @@ class RequestBoardService {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$requestId/offers/')
         .replace(queryParameters: {'page': page.toString()});
 
-    final response = await _execute(() => sessionClient.send(
-          method: 'GET',
-          uri: uri,
-        ));
+    final response = await _execute(
+      () => sessionClient.send(method: 'GET', uri: uri),
+    );
 
     if (response.statusCode == 200) {
-      final decoded = _decodeJsonMap(response);
-      return PaginatedResponse<RequestOffer>.fromJson(
-        decoded,
-        RequestOffer.fromJson,
+      return _parseJsonResponse(
+        response,
+        (json) => PaginatedResponse<RequestOffer>.fromJson(
+          json,
+          RequestOffer.fromJson,
+        ),
       );
     }
 
@@ -242,15 +239,17 @@ class RequestBoardService {
   /// Mengirim body `{}` dan menerima `201` (baru) maupun `200` (replay).
   Future<RequestOffer> submitOffer(int requestId) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$requestId/offers/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'POST',
-          uri: uri,
-          contentType: 'application/json',
-          body: jsonEncode(const <String, dynamic>{}),
-        ));
+    final response = await _execute(
+      () => sessionClient.send(
+        method: 'POST',
+        uri: uri,
+        contentType: 'application/json',
+        body: jsonEncode(const <String, dynamic>{}),
+      ),
+    );
 
     if (response.statusCode == 201 || response.statusCode == 200) {
-      return RequestOffer.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, RequestOffer.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -259,15 +258,17 @@ class RequestBoardService {
   /// Memilih atau mengganti penawar terpilih (`PATCH /api/v1/requests/<id>/selection/`).
   Future<FoodRequest> selectOffer(int requestId, int offerId) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$requestId/selection/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'PATCH',
-          uri: uri,
-          contentType: 'application/json',
-          body: jsonEncode({'offer_id': offerId}),
-        ));
+    final response = await _execute(
+      () => sessionClient.send(
+        method: 'PATCH',
+        uri: uri,
+        contentType: 'application/json',
+        body: jsonEncode({'offer_id': offerId}),
+      ),
+    );
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -276,15 +277,17 @@ class RequestBoardService {
   /// Menandai permintaan sebagai terpenuhi (`PATCH /api/v1/requests/<id>/status/`).
   Future<FoodRequest> fulfillRequest(int requestId) async {
     final uri = Uri.parse('$baseUrl/api/v1/requests/$requestId/status/');
-    final response = await _execute(() => sessionClient.send(
-          method: 'PATCH',
-          uri: uri,
-          contentType: 'application/json',
-          body: jsonEncode({'status': 'fulfilled'}),
-        ));
+    final response = await _execute(
+      () => sessionClient.send(
+        method: 'PATCH',
+        uri: uri,
+        contentType: 'application/json',
+        body: jsonEncode({'status': 'fulfilled'}),
+      ),
+    );
 
     if (response.statusCode == 200) {
-      return FoodRequest.fromJson(_decodeJsonMap(response));
+      return _parseJsonResponse(response, FoodRequest.fromJson);
     }
 
     throw _mapErrorResponse(response);
@@ -309,6 +312,24 @@ class RequestBoardService {
       throw RequestBoardNetworkException(
         'Terjadi gangguan jaringan saat menghubungi server.',
         cause: e,
+      );
+    }
+  }
+
+  T _parseJsonResponse<T>(
+    http.Response response,
+    T Function(Map<String, dynamic> json) parser,
+  ) {
+    try {
+      final decoded = _decodeJsonMap(response);
+      return parser(decoded);
+    } on RequestBoardApiException {
+      rethrow;
+    } catch (_) {
+      throw RequestBoardApiException(
+        statusCode: response.statusCode,
+        message: 'Format respons server tidak sesuai.',
+        rawBody: response.body,
       );
     }
   }
@@ -367,7 +388,8 @@ class RequestBoardService {
       case 400:
         return RequestBoardValidationException(
           fieldErrors: fieldErrors,
-          message: detail ??
+          message:
+              detail ??
               (fieldErrors.isNotEmpty
                   ? fieldErrors.values.first
                   : 'Data yang dikirim tidak valid.'),
@@ -376,7 +398,8 @@ class RequestBoardService {
         );
       case 403:
         return RequestBoardForbiddenException(
-          message: detail ??
+          message:
+              detail ??
               'Akses ditolak. Pastikan Anda sudah login dan sesi masih aktif.',
           code: code,
           rawBody: decoded,
@@ -396,7 +419,8 @@ class RequestBoardService {
       default:
         return RequestBoardApiException(
           statusCode: response.statusCode,
-          message: detail ?? 'Terjadi kesalahan server (${response.statusCode}).',
+          message:
+              detail ?? 'Terjadi kesalahan server (${response.statusCode}).',
           code: code,
           rawBody: decoded,
         );

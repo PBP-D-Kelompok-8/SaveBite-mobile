@@ -13,6 +13,8 @@ import 'package:savebite_mobile/request_board/services/request_board_service.dar
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
+import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
+import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
 void main() {
   runApp(const MyApp());
@@ -39,6 +41,13 @@ class MyApp extends StatelessWidget {
           ),
           update: (_, service, previous) =>
               previous ?? RequestBoardProvider(service: service),
+        ),
+        ChangeNotifierProvider<CommunityRecipeProvider>(
+          create: (context) => CommunityRecipeProvider(
+            service: CommunityRecipeService(
+              sessionClient: context.read<SaveBiteSessionClient>(),
+            ),
+          ),
         ),
       ],
       child: MaterialApp(
@@ -96,7 +105,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 children: [
                   _buildHeroSection(session),
                   _buildStepsSection(),
-                  _buildFeaturesSection(),
+                  _buildFeaturesSection(session),
                   _buildBottomCtaSection(session),
                   const SizedBox(height: 36),
                   const SaveBiteFooter(),
@@ -279,7 +288,7 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
-  Widget _buildFeaturesSection() {
+  Widget _buildFeaturesSection(SaveBiteSessionClient session) {
     return Center(
       key: _featuresKey,
       child: ConstrainedBox(
@@ -308,7 +317,13 @@ class _MyHomePageState extends State<MyHomePage> {
                 title: 'Food Rescue Planner',
                 description:
                     'Rencanakan penyelamatan makanan dengan target dan metode aksi.',
-                onTap: () => _openPage(const FoodRescuePlanPage()),
+                onTap: () {
+                  if (session.isAuthenticated) {
+                    _openPage(const FoodRescuePlanPage());
+                  } else {
+                    _openPage(const LoginPage());
+                  }
+                },
               ),
               const SizedBox(height: 12),
               _FeatureCard(

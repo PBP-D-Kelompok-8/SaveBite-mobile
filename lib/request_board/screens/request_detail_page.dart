@@ -4,8 +4,12 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
+import 'package:savebite_mobile/request_board/theme/request_board_tokens.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 import 'package:savebite_mobile/request_board/widgets/offer_card.dart';
 import 'package:savebite_mobile/request_board/widgets/request_card.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 /// Exception penanda bahwa backend menutup penawaran baru (`409 offers_closed`)
 /// saat pengguna mencoba menawarkan bantuan.
@@ -26,10 +30,7 @@ class RequestDetailResult {
   final FoodRequest? updatedRequest;
   final int? deletedRequestId;
 
-  const RequestDetailResult({
-    this.updatedRequest,
-    this.deletedRequestId,
-  });
+  const RequestDetailResult({this.updatedRequest, this.deletedRequestId});
 }
 
 /// Halaman detail sebuah [FoodRequest] beserta manajemen penawaran (`OfferCard`)
@@ -46,9 +47,11 @@ class RequestDetailPage extends StatefulWidget {
   final Future<PaginatedResponse<RequestOffer>?> Function(
     int requestId,
     int page,
-  )? onLoadOffers;
+  )?
+  onLoadOffers;
   final Future<FoodRequest?> Function(int requestId)? onSubmitOffer;
-  final Future<FoodRequest?> Function(int requestId, int offerId)? onSelectOffer;
+  final Future<FoodRequest?> Function(int requestId, int offerId)?
+  onSelectOffer;
   final Future<FoodRequest?> Function(int requestId)? onFulfillRequest;
   final Future<bool> Function(int requestId)? onDeleteRequest;
   final VoidCallback? onNavigateToLogin;
@@ -137,8 +140,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   void didUpdateWidget(covariant RequestDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.service != widget.service) {
-      oldWidget.service?.sessionClient
-          .removeListener(_handleSessionClientChanged);
+      oldWidget.service?.sessionClient.removeListener(
+        _handleSessionClientChanged,
+      );
       widget.service?.sessionClient.addListener(_handleSessionClientChanged);
     }
 
@@ -229,9 +233,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     _showSnackBar(
       message ?? 'Permintaan ini sudah tidak tersedia atau telah dihapus.',
     );
-    Navigator.of(context).pop(
-      RequestDetailResult(deletedRequestId: _request.id),
-    );
+    Navigator.of(context)
+        .pop(RequestDetailResult(deletedRequestId: _request.id));
   }
 
   /// Mengecek `GET /api/v1/requests/<id>/` sekali saat menerima `404` ambigu
@@ -240,7 +243,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     required int generation,
     required String whenParentAliveMessage,
   }) async {
-    final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
+    final fetcher =
+        widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
       _popParentDeleted();
       return;
@@ -278,8 +282,25 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     }
   }
 
+  bool _isRequestDifferent(FoodRequest a, FoodRequest b) {
+    return a.title != b.title ||
+        a.foodItem != b.foodItem ||
+        a.quantity != b.quantity ||
+        a.unit != b.unit ||
+        a.description != b.description ||
+        a.location != b.location ||
+        a.status != b.status ||
+        a.effectiveStatus != b.effectiveStatus ||
+        a.expiresAt != b.expiresAt ||
+        a.offerCount != b.offerCount ||
+        a.hasOffered != b.hasOffered ||
+        a.selectedOfferId != b.selectedOfferId ||
+        a.updatedAt != b.updatedAt;
+  }
+
   Future<void> _refreshDetail() async {
-    final fetcher = widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
+    final fetcher =
+        widget.onRefreshDetail ?? widget.service?.fetchRequestDetail;
     if (fetcher == null) {
       _initOffersForCurrentSession();
       return;
@@ -293,8 +314,10 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       if (latest != null) {
+        final changed = _isRequestDifferent(_request, latest);
         setState(() {
           _request = latest;
+          if (changed) _hasChanges = true;
           _isLoadingDetail = false;
         });
       } else {
@@ -329,8 +352,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     bool replace = false,
     bool allow404Recovery = true,
   }) async {
-    if (!_isOwner ||
-        (widget.onLoadOffers == null && widget.service == null)) {
+    if (!_isOwner || (widget.onLoadOffers == null && widget.service == null)) {
       return;
     }
 
@@ -398,7 +420,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
             _request = _copyRequestWith(
               hasOffered: true,
               offerCount: _request.offerCount + 1,
-              status: _request.status == 'pending' ? 'offered' : _request.status,
+              status: _request.status == 'pending'
+                  ? 'offered'
+                  : _request.status,
               effectiveStatus: _request.effectiveStatus == 'pending'
                   ? 'offered'
                   : _request.effectiveStatus,
@@ -492,15 +516,12 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
           _isActionInProgress = false;
         });
       }
-      _showSnackBar(
-        'Penawar "${offer.offeredBy.displayName}" dipilih.',
-      );
+      _showSnackBar('Penawar "${offer.offeredBy.displayName}" dipilih.');
     } on RequestBoardNotFoundException {
       if (!mounted || generation != _requestGeneration) return;
       await _handleAmbiguous404(
         generation: generation,
-        whenParentAliveMessage:
-            'Penawar yang dipilih sudah tidak tersedia. Daftar penawar disegarkan.',
+        whenParentAliveMessage: 'Penawar yang dipilih sudah tidak tersedia. Daftar penawar disegarkan.',
       );
     } on RequestBoardConflictException catch (e) {
       if (!mounted || generation != _requestGeneration) return;
@@ -538,7 +559,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
         final updated = await fulfiller(_request.id);
         if (!mounted || generation != _requestGeneration) return;
         setState(() {
-          _request = updated ??
+          _request =
+              updated ??
               _copyRequestWith(
                 status: 'fulfilled',
                 effectiveStatus: 'fulfilled',
@@ -578,35 +600,26 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     }
   }
 
+  Future<void> _openLogin() async {
+    await openRequestBoardLogin(
+      context,
+      onNavigateToLogin: widget.onNavigateToLogin,
+      sessionClient: widget.service?.sessionClient,
+    );
+  }
+
   Future<void> _handleDeleteRequest() async {
     if (!_isOwner || _isActionInProgress) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus Permintaan?'),
-        content: Text(
+    final confirmed = await showSaveBiteDeleteDialog(
+      context,
+      title: 'Hapus Permintaan?',
+      message:
           'Permintaan "${_request.title}" akan dihapus permanen dan tidak '
           'dapat dipulihkan.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     final generation = _requestGeneration;
     setState(() => _isActionInProgress = true);
@@ -621,9 +634,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       if (!mounted || generation != _requestGeneration) return;
 
       if (deleted) {
-        Navigator.of(context).pop(
-          RequestDetailResult(deletedRequestId: _request.id),
-        );
+        Navigator.of(context)
+            .pop(RequestDetailResult(deletedRequestId: _request.id));
       } else {
         setState(() => _isActionInProgress = false);
       }
@@ -647,12 +659,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          action: widget.onNavigateToLogin != null
-              ? SnackBarAction(
-                  label: 'Masuk',
-                  onPressed: widget.onNavigateToLogin!,
-                )
-              : null,
+          action: SnackBarAction(label: 'Masuk', onPressed: _openLogin),
         ),
       );
   }
@@ -691,29 +698,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  String _formatQuantity(String raw) {
-    final parsed = double.tryParse(raw);
-    if (parsed == null) return raw;
-    if (parsed == parsed.roundToDouble()) {
-      return parsed.toInt().toString();
-    }
-    return parsed.toString().replaceFirst(RegExp(r'\.?0+$'), '');
-  }
-
-  String _formatDateTime(DateTime dt) {
-    final local = dt.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = local.year.toString();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day/$month/$year $hour:$minute';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -723,9 +709,12 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
         );
       },
       child: Scaffold(
+        backgroundColor: SaveBiteColors.paper,
         appBar: AppBar(
-          backgroundColor: colorScheme.inversePrimary,
-          title: const Text('Detail Permintaan'),
+          title: const Text(
+            'Detail Permintaan',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           actions: [
             if (widget.onRefreshDetail != null || widget.service != null)
               IconButton(
@@ -735,7 +724,10 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: SaveBiteColors.inkLight,
+                        ),
                       )
                     : const Icon(Icons.refresh),
               ),
@@ -744,17 +736,21 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isTabletWide = constraints.maxWidth >= 720;
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final isTabletWide =
+                  constraints.maxWidth >= 720 && textScale <= 1.25;
               final isTablet = constraints.maxWidth >= 600;
 
               return SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isTablet ? 24 : 16,
-                  vertical: 16,
+                padding: EdgeInsets.fromLTRB(
+                  isTablet ? 24 : 16,
+                  16,
+                  isTablet ? 24 : 16,
+                  72,
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 840),
+                    constraints: const BoxConstraints(maxWidth: 880),
                     child: isTabletWide
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -789,118 +785,129 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   }
 
   Widget _buildDetailCard(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
+    final description = _request.description.trim();
 
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: SaveBiteColors.line,
+        borderRadius: RequestBoardRadii.cardBorder,
+        border: Border.fromBorderSide(RequestBoardBorders.cardSide),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Hero(
-              tag: requestCardHeroTag(_request.id),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _request.title,
-                        style: textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    RequestStatusBadge(
-                      effectiveStatus: _request.effectiveStatus,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _DetailPill(
-                  icon: Icons.restaurant_outlined,
-                  label: _request.foodItem,
-                ),
-                _DetailPill(
-                  icon: Icons.scale_outlined,
-                  label:
-                      '${_formatQuantity(_request.quantity)} ${_request.unit}',
-                ),
-                _DetailPill(
-                  icon: Icons.volunteer_activism_outlined,
-                  label: '${_request.offerCount} penawaran',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Divider(height: 1),
-            const SizedBox(height: 16),
-            Text(
-              'Deskripsi',
-              style: textTheme.labelLarge?.copyWith(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_isOwner) ...[
+            const Text(
+              'PERMINTAAN ANDA',
+              style: TextStyle(
+                color: SaveBiteColors.accentGreen,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              _request.description.trim().isNotEmpty
-                  ? _request.description
-                  : 'Tidak ada deskripsi tambahan.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: _request.description.trim().isNotEmpty
-                    ? colorScheme.onSurface
-                    : colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _DetailInfoRow(
-              icon: Icons.person_outline,
-              label: 'Pemohon',
-              value: _isOwner
-                  ? '${_request.owner.displayName} (Anda)'
-                  : _request.owner.displayName,
-            ),
-            const SizedBox(height: 10),
-            _DetailInfoRow(
-              icon: Icons.location_on_outlined,
-              label: 'Lokasi',
-              value: _request.location.trim().isNotEmpty
-                  ? _request.location
-                  : 'Lokasi belum ditentukan',
-            ),
-            const SizedBox(height: 10),
-            _DetailInfoRow(
-              icon: Icons.schedule_outlined,
-              label: 'Tenggat Waktu',
-              value: _request.expiresAt != null
-                  ? _formatDateTime(_request.expiresAt!)
-                  : 'Tanpa tenggat',
-            ),
-            const SizedBox(height: 10),
-            _DetailInfoRow(
-              icon: Icons.calendar_today_outlined,
-              label: 'Dibuat Pada',
-              value: _formatDateTime(_request.createdAt),
-            ),
+            const SizedBox(height: 8),
           ],
-        ),
+          Hero(
+            tag: requestCardHeroTag(_request.id),
+            flightShuttleBuilder:
+                (
+                  flightContext,
+                  animation,
+                  flightDirection,
+                  fromHeroContext,
+                  toHeroContext,
+                ) {
+                  return SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: toHeroContext.widget,
+                  );
+                },
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SaveBiteStatusBadge(
+                    effectiveStatus: _request.effectiveStatus,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _request.title,
+                    style: const TextStyle(
+                      color: SaveBiteColors.inkLight,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _DetailInfoRow(label: 'Bahan', value: _request.foodItem),
+          _DetailInfoRow(
+            label: 'Jumlah',
+            value:
+                '${formatRequestQuantity(_request.quantity)} ${_request.unit}',
+          ),
+          _DetailInfoRow(
+            label: 'Penawaran',
+            value: '${_request.offerCount} penawaran',
+          ),
+          _DetailInfoRow(
+            label: 'Pemohon',
+            value: _isOwner
+                ? '${_request.owner.displayName} (Anda)'
+                : _request.owner.displayName,
+          ),
+          _DetailInfoRow(
+            label: 'Lokasi',
+            value: _request.location.trim().isNotEmpty
+                ? _request.location
+                : 'Lokasi belum ditentukan',
+          ),
+          _DetailInfoRow(
+            label: 'Tenggat Waktu',
+            value: formatRequestExpiresAt(_request.expiresAt),
+          ),
+          _DetailInfoRow(
+            label: 'Dibuat Pada',
+            value: formatRequestDateTime(_request.createdAt),
+            showDivider: false,
+          ),
+          const SizedBox(height: 14),
+          Divider(
+            height: 1,
+            thickness: RequestBoardBorders.dividerWidth,
+            color: SaveBiteColors.inkLight.withValues(alpha: 0.3),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Deskripsi',
+            style: TextStyle(
+              color: SaveBiteColors.inkLight,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description.isNotEmpty
+                ? _request.description
+                : 'Tidak ada deskripsi tambahan.',
+            style: TextStyle(
+              color: description.isNotEmpty
+                  ? SaveBiteColors.inkLight
+                  : SaveBiteColors.inkLight.withValues(alpha: 0.78),
+              fontSize: 14,
+              height: 1.45,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -911,166 +918,164 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       child: _isGuest
           ? _buildGuestSection(context)
           : _isOwner
-              ? _buildOwnerSection(context)
-              : _buildNonOwnerSection(context),
+          ? _buildOwnerSection(context)
+          : _buildNonOwnerSection(context),
     );
   }
 
   Widget _buildGuestSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Card(
+    return Container(
       key: const ValueKey('guest-section'),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+      decoration: const BoxDecoration(
+        color: SaveBiteColors.inkLight,
+        borderRadius: RequestBoardRadii.cardBorder,
+        border: Border.fromBorderSide(RequestBoardBorders.cardSide),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.lock_outline, color: colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Mode Tamu',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Masuk ke akun SaveBite untuk menawarkan bantuan pada permintaan '
-              'ini atau mengelola penawaran.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                color: SaveBiteColors.accentDarkGreen,
               ),
-            ),
-            if (widget.onNavigateToLogin != null) ...[
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: widget.onNavigateToLogin,
-                  icon: const Icon(Icons.login),
-                  label: const Text('Masuk untuk Berkontribusi'),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Mode Tamu',
+                  style: TextStyle(
+                    color: SaveBiteColors.inkDark,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Masuk ke akun SaveBite untuk menawarkan bantuan pada permintaan '
+            'ini atau mengelola penawaran.',
+            style: TextStyle(
+              color: SaveBiteColors.inkDark.withValues(alpha: 0.8),
+              fontSize: 14,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SaveBiteBoardGradientButton(
+            label: 'Masuk untuk Menawarkan Bantuan',
+            icon: Icons.login_rounded,
+            fontSize: 15,
+            onPressed: _openLogin,
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildNonOwnerSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    final canOffer = _request.isActive &&
+    final canOffer =
+        _request.isActive &&
         !_request.hasOffered &&
         !_offersClosedLocally &&
         !_isActionInProgress;
 
     String statusNotice;
     IconData noticeIcon;
-    Color noticeColor;
+    Color noticeBg;
+    Color noticeFg;
 
     if (_offersClosedLocally) {
       statusNotice = 'Penawaran ditutup';
       noticeIcon = Icons.block_outlined;
-      noticeColor = colorScheme.error;
+      noticeBg = SaveBiteColors.errorContainer;
+      noticeFg = SaveBiteColors.onErrorContainer;
     } else if (_request.hasOffered) {
       statusNotice = 'Anda sudah menawarkan bantuan untuk permintaan ini.';
       noticeIcon = Icons.check_circle_outline;
-      noticeColor = colorScheme.primary;
+      noticeBg = SaveBiteColors.paper;
+      noticeFg = SaveBiteColors.accentDarkGreen;
     } else if (!_request.isActive) {
       statusNotice = _request.effectiveStatus == 'fulfilled'
           ? 'Permintaan ini sudah terpenuhi.'
           : 'Permintaan ini sudah kedaluwarsa.';
       noticeIcon = Icons.info_outline;
-      noticeColor = colorScheme.onSurfaceVariant;
+      noticeBg = RequestBoardColors.expiredSurface;
+      noticeFg = RequestBoardColors.expiredInk;
     } else {
       statusNotice =
           'Anda dapat menawarkan bantuan untuk memenuhi permintaan bahan ini.';
       noticeIcon = Icons.volunteer_activism_outlined;
-      noticeColor = colorScheme.primary;
+      noticeBg = RequestBoardColors.warningSurface;
+      noticeFg = RequestBoardColors.warningInk;
     }
 
-    return Card(
+    return Container(
       key: ValueKey(
         'non-owner-${_request.effectiveStatus}-${_request.hasOffered}-$_offersClosedLocally',
       ),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+      decoration: const BoxDecoration(
+        color: SaveBiteColors.inkLight,
+        borderRadius: RequestBoardRadii.cardBorder,
+        border: Border.fromBorderSide(RequestBoardBorders.cardSide),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: noticeBg,
+              borderRadius: RequestBoardRadii.controlBorder,
+              border: Border.all(color: SaveBiteColors.inkDark, width: 1.5),
+            ),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(noticeIcon, color: noticeColor),
+                Icon(noticeIcon, color: noticeFg, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     statusNotice,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: noticeColor,
+                    style: TextStyle(
+                      color: noticeFg,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
+                      height: 1.35,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: canOffer ? _handleSubmitOffer : null,
-              icon: _isActionInProgress
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.volunteer_activism_outlined),
-              label: Text(
-                _offersClosedLocally
-                    ? 'Penawaran ditutup'
-                    : _request.hasOffered
-                        ? 'Sudah Menawarkan'
-                        : 'Tawarkan Bantuan',
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          SaveBiteBoardGradientButton(
+            label: _offersClosedLocally
+                ? 'Penawaran ditutup'
+                : _request.hasOffered
+                ? 'Sudah Menawarkan'
+                : 'Tawarkan Bantuan',
+            icon: Icons.volunteer_activism_outlined,
+            isLoading: _isActionInProgress,
+            onPressed: canOffer ? _handleSubmitOffer : null,
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildOwnerSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    final canFulfill = _request.isActive &&
+    final canFulfill =
+        _request.isActive &&
         _request.selectedOfferId != null &&
         !_isActionInProgress;
     final canDelete = !_isActionInProgress;
+    final isFulfilled = _request.effectiveStatus == 'fulfilled';
+    final isExpired = _request.effectiveStatus == 'expired';
 
     return Column(
       key: ValueKey(
@@ -1078,212 +1083,243 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
+        Container(
+          decoration: const BoxDecoration(
+            color: SaveBiteColors.inkLight,
+            borderRadius: RequestBoardRadii.cardBorder,
+            border: Border.fromBorderSide(RequestBoardBorders.cardSide),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Kelola Permintaan',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Kelola Permintaan',
+                style: TextStyle(
+                  color: SaveBiteColors.inkDark,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: canFulfill ? _handleFulfillRequest : null,
-                  icon: const Icon(Icons.task_alt_outlined),
-                  label: const Text('Tandai Terpenuhi'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colorScheme.error,
-                    side: BorderSide(color: colorScheme.error),
-                  ),
-                  onPressed: canDelete ? _handleDeleteRequest : null,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Hapus Request'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Daftar Penawaran (${_request.offerCount})',
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+              ),
+              if (isFulfilled || isExpired) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isFulfilled
+                        ? SaveBiteColors.paper
+                        : RequestBoardColors.expiredSurface,
+                    borderRadius: RequestBoardRadii.controlBorder,
+                    border: Border.all(
+                      color: SaveBiteColors.inkDark,
+                      width: 1.5,
                     ),
-                    if (_isLoadingOffers && _offers.isNotEmpty)
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (_isLoadingOffers && _offers.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_offers.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Belum ada penawaran masuk untuk permintaan ini.',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  Column(
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var i = 0; i < _offers.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 10),
-                        OfferCard(
-                          offer: _offers[i],
-                          // Penanda terpilih wajib berasal dari selectedOfferId.
-                          isSelected:
-                              _offers[i].id == _request.selectedOfferId,
-                          hasAnySelectedOffer:
-                              _request.selectedOfferId != null,
-                          canSelect: _request.isActive && !_isActionInProgress,
-                          isSubmitting: _isActionInProgress,
-                          onSelect: () => _handleSelectOffer(_offers[i]),
+                      Icon(
+                        isFulfilled
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.event_busy_outlined,
+                        size: 18,
+                        color: isFulfilled
+                            ? SaveBiteColors.accentDarkGreen
+                            : RequestBoardColors.expiredInk,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isFulfilled
+                              ? 'Permintaan ini sudah terpenuhi. Pemilihan penawar telah dikunci.'
+                              : 'Permintaan ini telah kedaluwarsa dan tidak menerima penawaran baru.',
+                          style: TextStyle(
+                            color: isFulfilled
+                                ? SaveBiteColors.accentDarkGreen
+                                : RequestBoardColors.expiredInk,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                if (_hasNextOffersPage) ...[
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: _isLoadingOffers
-                        ? null
-                        : () => _loadOffers(page: _offersPage + 1),
-                    icon: const Icon(Icons.expand_more),
-                    label: const Text('Muat Penawar Berikutnya'),
-                  ),
-                ],
+                ),
               ],
-            ),
+              const SizedBox(height: 14),
+              SaveBiteSolidButton(
+                label: 'Tandai Terpenuhi',
+                icon: Icons.task_alt_outlined,
+                onPressed: canFulfill ? _handleFulfillRequest : null,
+              ),
+              const SizedBox(height: 10),
+              SaveBiteDangerButton(
+                label: 'Hapus',
+                icon: Icons.delete_outline,
+                fullWidth: true,
+                onPressed: canDelete ? _handleDeleteRequest : null,
+              ),
+            ],
           ),
         ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Semua penawaran (${_request.offerCount})',
+                style: const TextStyle(
+                  color: SaveBiteColors.inkDark,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (_isLoadingOffers && _offers.isNotEmpty)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: SaveBiteColors.accentDarkGreen,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_isLoadingOffers && _offers.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: CircularProgressIndicator(
+                color: SaveBiteColors.accentDarkGreen,
+              ),
+            ),
+          )
+        else if (_offers.isEmpty)
+          Container(
+            decoration: const BoxDecoration(
+              color: SaveBiteColors.inkLight,
+              borderRadius: RequestBoardRadii.cardBorder,
+              border: Border.fromBorderSide(RequestBoardBorders.cardSide),
+            ),
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.inbox_outlined,
+                  size: 40,
+                  color: SaveBiteColors.line,
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Belum ada penawaran masuk',
+                  style: TextStyle(
+                    color: SaveBiteColors.inkDark,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isExpired
+                      ? 'Permintaan ini telah melewati tenggat waktu tanpa penawaran.'
+                      : 'Penawaran bantuan dari komunitas akan muncul di sini.',
+                  style: TextStyle(
+                    color: SaveBiteColors.inkDark.withValues(alpha: 0.78),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          )
+        else
+          Column(
+            children: [
+              for (var i = 0; i < _offers.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                OfferCard(
+                  offer: _offers[i],
+                  // Penanda terpilih wajib berasal dari selectedOfferId.
+                  isSelected: _offers[i].id == _request.selectedOfferId,
+                  hasAnySelectedOffer: _request.selectedOfferId != null,
+                  canSelect: _request.isActive && !_isActionInProgress,
+                  isSubmitting: _isActionInProgress,
+                  onSelect: () => _handleSelectOffer(_offers[i]),
+                ),
+              ],
+            ],
+          ),
+        if (_hasNextOffersPage) ...[
+          const SizedBox(height: 14),
+          SaveBiteOutlinedButton(
+            label: 'Muat Penawar Berikutnya',
+            icon: Icons.expand_more,
+            fullWidth: true,
+            onPressed: _isLoadingOffers
+                ? null
+                : () => _loadOffers(page: _offersPage + 1),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _DetailPill extends StatelessWidget {
-  final IconData icon;
+class _DetailInfoRow extends StatelessWidget {
   final String label;
+  final String value;
+  final bool showDivider;
 
-  const _DetailPill({
-    required this.icon,
+  const _DetailInfoRow({
     required this.label,
+    required this.value,
+    this.showDivider = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      decoration: showDivider
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: SaveBiteColors.inkLight.withValues(alpha: 0.25),
+                  width: RequestBoardBorders.dividerWidth,
+                ),
+              ),
+            )
+          : null,
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 15, color: colorScheme.onSurfaceVariant),
-          const SizedBox(width: 6),
-          Flexible(
+          Text(
+            label,
+            style: TextStyle(
+              color: SaveBiteColors.inkLight.withValues(alpha: 0.85),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
-              label,
-              style: textTheme.bodySmall?.copyWith(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: SaveBiteColors.inkLight,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DetailInfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-
-  const _DetailInfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

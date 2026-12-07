@@ -3,6 +3,7 @@ import 'package:savebite_mobile/request_board/models/food_request.dart';
 import 'package:savebite_mobile/request_board/models/paginated_response.dart';
 import 'package:savebite_mobile/request_board/models/request_creation_status.dart';
 import 'package:savebite_mobile/request_board/models/request_offer.dart';
+import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
 
 void main() {
   group('FoodRequest', () {
@@ -54,33 +55,36 @@ void main() {
       expect(cached.expiresAt, request.expiresAt);
     });
 
-    test('handles null expires_at and null selected_offer_id for non-owner', () {
-      final json = <String, dynamic>{
-        'id': 11,
-        'owner': {'id': 4, 'display_name': 'Siti'},
-        'title': 'Butuh Sayur Segar',
-        'food_item': 'Bayam',
-        'quantity': '2.00',
-        'unit': 'ikat',
-        'description': '',
-        'location': '',
-        'status': 'pending',
-        'effective_status': 'pending',
-        'expires_at': null,
-        'offer_count': 0,
-        'has_offered': false,
-        'selected_offer_id': null,
-        'created_at': '2026-11-20T08:00:00Z',
-        'updated_at': '2026-11-20T08:00:00Z',
-      };
+    test(
+      'handles null expires_at and null selected_offer_id for non-owner',
+      () {
+        final json = <String, dynamic>{
+          'id': 11,
+          'owner': {'id': 4, 'display_name': 'Siti'},
+          'title': 'Butuh Sayur Segar',
+          'food_item': 'Bayam',
+          'quantity': '2.00',
+          'unit': 'ikat',
+          'description': '',
+          'location': '',
+          'status': 'pending',
+          'effective_status': 'pending',
+          'expires_at': null,
+          'offer_count': 0,
+          'has_offered': false,
+          'selected_offer_id': null,
+          'created_at': '2026-11-20T08:00:00Z',
+          'updated_at': '2026-11-20T08:00:00Z',
+        };
 
-      final request = FoodRequest.fromJson(json);
+        final request = FoodRequest.fromJson(json);
 
-      expect(request.expiresAt, isNull);
-      expect(request.selectedOfferId, isNull);
-      expect(request.hasOffered, isFalse);
-      expect(request.isActive, isTrue);
-    });
+        expect(request.expiresAt, isNull);
+        expect(request.selectedOfferId, isNull);
+        expect(request.hasOffered, isFalse);
+        expect(request.isActive, isTrue);
+      },
+    );
 
     test('marks offered request with effective_status expired as inactive', () {
       final json = <String, dynamic>{
@@ -209,10 +213,10 @@ void main() {
       expect(page1.results.first.id, 55);
       expect(page1.hasNextPage, isTrue);
 
-      final page2 = PaginatedResponse<RequestOffer>.fromJson(
-        {...page1Json, 'page': 2},
-        RequestOffer.fromJson,
-      );
+      final page2 = PaginatedResponse<RequestOffer>.fromJson({
+        ...page1Json,
+        'page': 2,
+      }, RequestOffer.fromJson);
       expect(page2.hasNextPage, isFalse);
     });
   });
@@ -241,10 +245,59 @@ void main() {
 
   group('Choices constants', () {
     test('exposes expected choices lists', () {
-      expect(unitChoices, containsAll(['gram', 'kg', 'ml', 'liter', 'buah', 'butir', 'ikat', 'porsi']));
+      expect(
+        unitChoices,
+        containsAll([
+          'gram',
+          'kg',
+          'ml',
+          'liter',
+          'buah',
+          'butir',
+          'ikat',
+          'porsi',
+        ]),
+      );
       expect(sortChoices, ['newest', 'oldest']);
       expect(storedStatusChoices, ['pending', 'offered', 'fulfilled']);
-      expect(filterStatusChoices, ['pending', 'offered', 'fulfilled', 'expired']);
+      expect(filterStatusChoices, [
+        'pending',
+        'offered',
+        'fulfilled',
+        'expired',
+      ]);
     });
+  });
+
+  group('request_formatters', () {
+    test(
+      'formatRequestDateTime pads day, month, hour, and minute in local time',
+      () {
+        final localDt = DateTime(2026, 4, 5, 8, 7);
+        expect(formatRequestDateTime(localDt), '05/04/2026 08:07');
+
+        final utcDt = localDt.toUtc();
+        expect(formatRequestDateTime(utcDt), '05/04/2026 08:07');
+      },
+    );
+
+    test('formatRequestExpiresAt returns fallback label for null', () {
+      expect(formatRequestExpiresAt(null), 'Tanpa tenggat');
+      expect(
+        formatRequestExpiresAt(DateTime(2026, 12, 9, 14, 5)),
+        '09/12/2026 14:05',
+      );
+    });
+
+    test(
+      'formatRequestQuantity trims trailing zeros and preserves non-numeric',
+      () {
+        expect(formatRequestQuantity('2.00'), '2');
+        expect(formatRequestQuantity('2.50'), '2.5');
+        expect(formatRequestQuantity('2.75'), '2.75');
+        expect(formatRequestQuantity('10'), '10');
+        expect(formatRequestQuantity('secukupnya'), 'secukupnya');
+      },
+    );
   });
 }
