@@ -11,7 +11,6 @@ import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dar
 import 'package:savebite_mobile/katalog/screens/katalog_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 
-
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
 
@@ -89,8 +88,14 @@ class LeftDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.home_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Beranda', style: TextStyle(color:SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.home_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Beranda',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -103,8 +108,14 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           ListTile(
-            leading: const Icon(Icons.restaurant_menu_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Food Rescue Planner', style: TextStyle(color: SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.restaurant_menu_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Food Rescue Planner',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -115,8 +126,14 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           ListTile(
-            leading: const Icon(Icons.restaurant_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Katalog Resep Bahan Sisa', style: TextStyle(color: SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.restaurant_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Katalog Resep Bahan Sisa',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -127,8 +144,14 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           ListTile(
-            leading: const Icon(Icons.menu_book_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Resep Komunitas', style: TextStyle(color: SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.menu_book_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Resep Komunitas',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -139,8 +162,14 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           ListTile(
-            leading: const Icon(Icons.forum_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Request Board', style: TextStyle(color: SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.forum_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Request Board',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -151,8 +180,14 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           ListTile(
-            leading: const Icon(Icons.analytics_rounded, color:SaveBiteColors.inkDark),
-            title: const Text('Jurnal Jejak Makanan', style: TextStyle(color: SaveBiteColors.inkDark),),
+            leading: const Icon(
+              Icons.analytics_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Jurnal Jejak Makanan',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -168,8 +203,14 @@ class LeftDrawer extends StatelessWidget {
             if (isAuthenticated)
               ListTile(
                 key: const Key('drawer_logout_tile'),
-                leading: const Icon(Icons.logout_rounded, color:SaveBiteColors.inkDark),
-                title: const Text('Keluar', style: TextStyle(color: SaveBiteColors.inkDark),),
+                leading: const Icon(
+                  Icons.logout_rounded,
+                  color: SaveBiteColors.inkDark,
+                ),
+                title: const Text(
+                  'Keluar',
+                  style: TextStyle(color: SaveBiteColors.inkDark),
+                ),
                 onTap: () async {
                   final messenger = ScaffoldMessenger.maybeOf(context);
                   Navigator.pop(context);
@@ -182,8 +223,14 @@ class LeftDrawer extends StatelessWidget {
             else
               ListTile(
                 key: const Key('drawer_login_tile'),
-                leading: const Icon(Icons.login_rounded, color:SaveBiteColors.inkDark),
-                title: const Text('Masuk / Daftar', style: TextStyle(color: SaveBiteColors.inkDark),),
+                leading: const Icon(
+                  Icons.login_rounded,
+                  color: SaveBiteColors.inkDark,
+                ),
+                title: const Text(
+                  'Masuk / Daftar',
+                  style: TextStyle(color: SaveBiteColors.inkDark),
+                ),
                 onTap: () {
                   final navigator = Navigator.of(context);
                   navigator.pop();
