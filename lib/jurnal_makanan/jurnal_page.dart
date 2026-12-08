@@ -29,6 +29,9 @@ class _JurnalPageState extends State<JurnalPage> {
   String _status = ''; // '' = semua
   String _query = '';
   bool _requiresLogin = false;
+  int _loadRequest = 0;
+  DateTime? _dateFrom;
+  DateTime? _dateTo;
 
   @override
   void initState() {
@@ -49,6 +52,11 @@ class _JurnalPageState extends State<JurnalPage> {
 
   /// Muat ulang dari halaman 1 (list + summary).
   Future<void> _load() async {
+    final request = ++_loadRequest;
+    if (!context.read<SaveBiteSessionClient>().isAuthenticated) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -58,6 +66,7 @@ class _JurnalPageState extends State<JurnalPage> {
         _service.fetchLogs(page: 1, status: _status, query: _query),
         _service.fetchSummary(),
       ]);
+      if (request != _loadRequest) return;
       final page = results[0] as FoodLogPage;
       if (!mounted) return;
       setState(() {
@@ -70,6 +79,7 @@ class _JurnalPageState extends State<JurnalPage> {
         _loading = false;
       });
     } on FoodLogException catch (e) {
+      if (request != _loadRequest) return;
       if (!mounted) return;
       setState(() {
         _error = e.message;
@@ -77,6 +87,7 @@ class _JurnalPageState extends State<JurnalPage> {
         _loading = false;
       });
     } catch (e) {
+      if (request != _loadRequest) return;
       if (!mounted) return;
       setState(() {
         _error = 'Terjadi kesalahan: $e';
@@ -106,7 +117,18 @@ class _JurnalPageState extends State<JurnalPage> {
       setState(() => _loadingMore = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Catatan berikutnya gagal dimuat.')),
+      );
     }
+  }
+
+  Future<void> _refresh() async {
+    if (!context.read<SaveBiteSessionClient>().isAuthenticated) return;
+    await _load();
   }
 
   String _fmtDate(DateTime d) {
@@ -114,6 +136,45 @@ class _JurnalPageState extends State<JurnalPage> {
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(l.day)}/${two(l.month)}/${l.year} ${two(l.hour)}:${two(l.minute)}';
   }
+
+  String _fmtDateOnly(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    final year = date.year.toString();
+    return '$day/$month/$year';
+  }
+
+  Future<void> _pickDate({required bool isStart}) async {
+    final current = isStart ? _dateFrom : _dateTo;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? (isStart ? _dateTo : _dateFrom) ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isStart) {
+        _dateFrom = DateTime(picked.year, picked.month, picked.day);
+        if (_dateTo != null && _dateFrom!.isAfter(_dateTo!)) {
+          _dateTo = _dateFrom;
+        }
+      } else {
+        _dateTo = DateTime(picked.year, picked.month, picked.day);
+        if (_dateFrom != null && _dateTo!.isBefore(_dateFrom!)) {
+          _dateFrom = _dateTo;
+        }
+      }
+    });
+  }
+
+  List<FoodLog> get _filteredLogs => _logs.where((log) {
+    final date = log.completedAt.toLocal();
+    final day = DateTime(date.year, date.month, date.day);
+    if (_dateFrom != null && day.isBefore(_dateFrom!)) return false;
+    if (_dateTo != null && day.isAfter(_dateTo!)) return false;
+    return true;
+  }).toList();
 
   Future<void> _openForm([FoodLog? log]) async {
     final saved = await Navigator.push<bool>(
@@ -197,7 +258,7 @@ class _JurnalPageState extends State<JurnalPage> {
               foregroundColor: SaveBiteColors.inkLight,
             )
           : null,
-      body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
+      body: RefreshIndicator(onRefresh: _refresh, child: _buildBody()),
     );
   }
 
@@ -243,13 +304,15 @@ class _JurnalPageState extends State<JurnalPage> {
         const SizedBox(height: 8),
         _buildFilters(),
         const SizedBox(height: 12),
-        if (_logs.isEmpty)
+        if (_filteredLogs.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 48),
-            child: Center(child: Text('Belum ada catatan makanan.')),
+            child: Center(
+              child: Text('Tidak ada catatan pada rentang tanggal ini.'),
+            ),
           )
         else
-          ..._logs.map(_buildLogTile),
+          ..._filteredLogs.map(_buildLogTile),
         if (_hasNext)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -317,6 +380,51 @@ class _JurnalPageState extends State<JurnalPage> {
   Widget _buildFilters() {
     return Column(
       children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Dari',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 5),
+                  _dateField(isStart: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Sampai',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 5),
+                  _dateField(isStart: false),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (_dateFrom != null || _dateTo != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _dateFrom = null;
+                _dateTo = null;
+              }),
+              icon: const Icon(Icons.close, size: 16),
+              label: const Text('Hapus rentang tanggal'),
+            ),
+          ),
+        const SizedBox(height: 8),
         TextField(
           controller: _searchCtrl,
           decoration: const InputDecoration(
@@ -343,13 +451,49 @@ class _JurnalPageState extends State<JurnalPage> {
                 label: Text(o[1]),
                 selected: _status == o[0],
                 onSelected: (_) {
-                  _status = o[0];
+                  setState(() => _status = o[0]);
                   _load();
                 },
               ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _dateField({required bool isStart}) {
+    final value = isStart ? _dateFrom : _dateTo;
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => _pickDate(isStart: isStart),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: SaveBiteColors.inkLight,
+          foregroundColor: SaveBiteColors.inkDark,
+          side: const BorderSide(color: SaveBiteColors.line),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                value == null ? 'hh/bb/tttt' : _fmtDateOnly(value),
+                textAlign: TextAlign.left,
+                style: TextStyle(
+                  color: value == null
+                      ? SaveBiteColors.inkDark.withValues(alpha: 0.65)
+                      : SaveBiteColors.inkDark,
+                  fontWeight: FontWeight.normal,
+                ),
+              ),
+            ),
+            const Icon(Icons.calendar_month_outlined, size: 18),
+          ],
+        ),
+      ),
     );
   }
 

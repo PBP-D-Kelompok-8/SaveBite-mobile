@@ -70,8 +70,16 @@ class FoodLogService {
 
   Map<String, dynamic> _decodeMap(http.Response r) {
     if (r.body.isEmpty) return const {};
-    final d = jsonDecode(r.body);
-    if (d is Map<String, dynamic>) return d;
+    dynamic d;
+    try {
+      d = jsonDecode(r.body);
+    } on FormatException {
+      throw FoodLogException(
+        'Server mengirim respons yang tidak dapat dibaca.',
+        statusCode: r.statusCode,
+      );
+    }
+    if (d is Map) return Map<String, dynamic>.from(d);
     throw FoodLogException(
       'Format respons server tidak sesuai.',
       statusCode: r.statusCode,
@@ -122,6 +130,11 @@ class FoodLogService {
           detail ?? 'Catatan tidak ditemukan.',
           statusCode: 404,
         );
+      case 429:
+        return FoodLogException(
+          detail ?? 'Terlalu banyak permintaan. Coba lagi sebentar.',
+          statusCode: 429,
+        );
       default:
         return FoodLogException(
           detail ?? 'Terjadi kesalahan server (${r.statusCode}).',
@@ -146,10 +159,14 @@ class FoodLogService {
     if (res.statusCode != 200) throw _error(res);
 
     final json = _decodeMap(res);
-    final List results = json['results'] ?? [];
+    final rawResults = json['results'];
+    if (rawResults != null && rawResults is! List) {
+      throw const FoodLogException('Daftar catatan dari server tidak valid.');
+    }
+    final List results = rawResults as List? ?? const [];
     return FoodLogPage(
       logs: results
-          .map((e) => FoodLog.fromJson(e as Map<String, dynamic>))
+          .map((e) => FoodLog.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       count: json['count'] ?? results.length,
       hasNext: json['next'] != null,
