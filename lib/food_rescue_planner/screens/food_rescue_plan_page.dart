@@ -12,15 +12,13 @@ class FoodRescuePlanPage extends StatefulWidget {
   const FoodRescuePlanPage({super.key});
 
   @override
-  State<FoodRescuePlanPage> createState() =>
-      _FoodRescuePlanPageState();
+  State<FoodRescuePlanPage> createState() => _FoodRescuePlanPageState();
 }
 
 class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   late final FoodRescuePlanService _service;
 
-  SaveBiteSessionClient get _session =>
-      context.read<SaveBiteSessionClient>();
+  SaveBiteSessionClient get _session => context.read<SaveBiteSessionClient>();
 
   final List<FoodRescuePlan> _plans = [];
 
@@ -31,9 +29,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   void initState() {
     super.initState();
 
-    _service = FoodRescuePlanService(
-      context.read<SaveBiteSessionClient>(),
-    );
+    _service = FoodRescuePlanService(context.read<SaveBiteSessionClient>());
 
     _loadPlans();
   }
@@ -90,28 +86,21 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   }
 
   // CREATE dan UPDATE: Menampilkan formulir rencana.
-  Future<void> _showPlanForm({
-    FoodRescuePlan? plan,
-  }) async {
+  Future<void> _showPlanForm({FoodRescuePlan? plan}) async {
     final formKey = GlobalKey<FormState>();
 
-    final nameController = TextEditingController(
-      text: plan?.namaBahan ?? '',
-    );
+    final nameController = TextEditingController(text: plan?.namaBahan ?? '');
 
     final quantityController = TextEditingController(
       text: plan?.jumlah.toString() ?? '1',
     );
 
-    final notesController = TextEditingController(
-      text: plan?.notes ?? '',
-    );
+    final notesController = TextEditingController(text: plan?.notes ?? '');
 
     String selectedUnit = plan?.satuan ?? 'pcs';
     String selectedAction = plan?.metodeAksi ?? 'cook';
 
-    DateTime selectedDate =
-        plan?.targetDate ?? DateTime.now();
+    DateTime selectedDate = plan?.targetDate ?? DateTime.now();
 
     bool isSaving = false;
 
@@ -122,9 +111,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
           return StatefulBuilder(
             builder: (context, setDialogState) {
               return AlertDialog(
-                title: Text(
-                  plan == null ? 'Buat Rencana' : 'Edit Rencana',
-                ),
+                title: Text(plan == null ? 'Buat Rencana' : 'Edit Rencana'),
                 content: SingleChildScrollView(
                   child: Form(
                     key: formKey,
@@ -138,8 +125,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            if (value == null ||
-                                value.trim().isEmpty) {
+                            if (value == null || value.trim().isEmpty) {
                               return 'Nama bahan makanan wajib diisi.';
                             }
 
@@ -157,11 +143,9 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                             border: OutlineInputBorder(),
                           ),
                           validator: (value) {
-                            final quantity =
-                                int.tryParse(value ?? '');
+                            final quantity = int.tryParse(value ?? '');
 
-                            if (quantity == null ||
-                                quantity <= 0) {
+                            if (quantity == null || quantity <= 0) {
                               return 'Masukkan jumlah yang valid.';
                             }
 
@@ -182,10 +166,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                               value: 'kg',
                               child: Text('Kilogram'),
                             ),
-                            DropdownMenuItem(
-                              value: 'gr',
-                              child: Text('Gram'),
-                            ),
+                            DropdownMenuItem(value: 'gr', child: Text('Gram')),
                             DropdownMenuItem(
                               value: 'pcs',
                               child: Text('Pieces'),
@@ -253,22 +234,18 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                             '${selectedDate.month}/'
                             '${selectedDate.year}',
                           ),
-                          trailing: const Icon(
-                            Icons.calendar_month,
-                          ),
+                          trailing: const Icon(Icons.calendar_month),
                           onTap: isSaving
                               ? null
                               : () async {
-                                  final date =
-                                      await showDatePicker(
+                                  final date = await showDatePicker(
                                     context: context,
                                     initialDate: selectedDate,
                                     firstDate: DateTime(2020),
                                     lastDate: DateTime(2100),
                                   );
 
-                                  if (date != null &&
-                                      context.mounted) {
+                                  if (date != null && context.mounted) {
                                     setDialogState(() {
                                       selectedDate = date;
                                     });
@@ -313,22 +290,17 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                             });
 
                             try {
-                              final namaBahan =
-                                  nameController.text.trim();
+                              final namaBahan = nameController.text.trim();
 
-                              final jumlah = int.parse(
-                                quantityController.text,
-                              );
+                              final jumlah = int.parse(quantityController.text);
 
-                              final notes =
-                                  notesController.text.trim();
+                              final notes = notesController.text.trim();
 
                               late final FoodRescuePlan savedPlan;
 
                               if (plan == null) {
                                 // CREATE: POST API.
-                                savedPlan =
-                                    await _service.createPlan(
+                                savedPlan = await _service.createPlan(
                                   namaBahan: namaBahan,
                                   jumlah: jumlah,
                                   satuan: selectedUnit,
@@ -338,20 +310,14 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                                 );
                               } else {
                                 // UPDATE: PATCH API.
-                                savedPlan =
-                                    await _service.updatePlan(
-                                  plan.id,
-                                  {
-                                    'nama_bahan': namaBahan,
-                                    'jumlah': jumlah,
-                                    'satuan': selectedUnit,
-                                    'target_date': _formatDate(
-                                      selectedDate,
-                                    ),
-                                    'metode_aksi': selectedAction,
-                                    'notes': notes,
-                                  },
-                                );
+                                savedPlan = await _service.updatePlan(plan.id, {
+                                  'nama_bahan': namaBahan,
+                                  'jumlah': jumlah,
+                                  'satuan': selectedUnit,
+                                  'target_date': _formatDate(selectedDate),
+                                  'metode_aksi': selectedAction,
+                                  'notes': notes,
+                                });
                               }
 
                               if (!mounted) return;
@@ -360,10 +326,8 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                                 if (plan == null) {
                                   _plans.insert(0, savedPlan);
                                 } else {
-                                  final index =
-                                      _plans.indexWhere(
-                                    (item) =>
-                                        item.id == savedPlan.id,
+                                  final index = _plans.indexWhere(
+                                    (item) => item.id == savedPlan.id,
                                   );
 
                                   if (index != -1) {
@@ -396,18 +360,14 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
                                 });
                               }
 
-                              _showMessage(
-                                'Gagal menyimpan rencana.',
-                              );
+                              _showMessage('Gagal menyimpan rencana.');
                             }
                           },
                     child: isSaving
                         ? const SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
+                            child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('Simpan'),
                   ),
@@ -419,9 +379,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       );
     } finally {
       // Tunggu transisi dialog selesai sebelum dispose controller.
-      await Future<void>.delayed(
-        const Duration(milliseconds: 300),
-      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
 
       nameController.dispose();
       quantityController.dispose();
@@ -435,9 +393,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus Rencana?'),
-        content: Text(
-          'Yakin ingin menghapus rencana untuk ${plan.namaBahan}?',
-        ),
+        content: Text('Yakin ingin menghapus rencana untuk ${plan.namaBahan}?'),
         actions: [
           TextButton(
             onPressed: () {
@@ -463,9 +419,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       if (!mounted) return;
 
       setState(() {
-        _plans.removeWhere(
-          (item) => item.id == plan.id,
-        );
+        _plans.removeWhere((item) => item.id == plan.id);
       });
 
       _showMessage('Rencana berhasil dihapus.');
@@ -478,8 +432,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
 
   // UPDATE STATUS: Mengubah status melalui PATCH API.
   Future<void> _updateStatus(FoodRescuePlan plan) async {
-    final selectedStatus =
-        await showModalBottomSheet<String>(
+    final selectedStatus = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -487,20 +440,14 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
           children: [
             ListTile(
               title: const Text('Tandai Berhasil'),
-              leading: const Icon(
-                Icons.check_circle,
-                color: Colors.green,
-              ),
+              leading: const Icon(Icons.check_circle, color: Colors.green),
               onTap: () {
                 Navigator.pop(context, 'success');
               },
             ),
             ListTile(
               title: const Text('Tandai Gagal'),
-              leading: const Icon(
-                Icons.cancel,
-                color: Colors.red,
-              ),
+              leading: const Icon(Icons.cancel, color: Colors.red),
               onTap: () {
                 Navigator.pop(context, 'failed');
               },
@@ -513,19 +460,14 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
     if (selectedStatus == null) return;
 
     try {
-      final updatedPlan = await _service.updatePlan(
-        plan.id,
-        {
-          'status': selectedStatus,
-        },
-      );
+      final updatedPlan = await _service.updatePlan(plan.id, {
+        'status': selectedStatus,
+      });
 
       if (!mounted) return;
 
       setState(() {
-        final index = _plans.indexWhere(
-          (item) => item.id == updatedPlan.id,
-        );
+        final index = _plans.indexWhere((item) => item.id == updatedPlan.id);
 
         if (index != -1) {
           _plans[index] = updatedPlan;
@@ -551,11 +493,8 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -565,140 +504,117 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       appBar: AppBar(
         title: const Text(
           'Food Rescue Planner',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 56,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          onPressed: _loadPlans,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Coba Lagi'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 56,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: _loadPlans,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _plans.isEmpty
+          ? const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.eco_outlined, size: 64, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text(
+                    'Belum ada rencana penyelamatan makanan.',
+                    style: TextStyle(fontSize: 16),
+                    textAlign: TextAlign.center,
+                  ),
+                  Text('Buat rencana pertamamu!'),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadPlans,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const Text(
+                    'Kelola Bahan Makanan',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Rencanakan pemanfaatan bahan makanan '
+                    'dan kurangi limbah makanan.',
+                    style: TextStyle(color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      _buildSummary(
+                        'Total Rencana',
+                        _plans.length.toString(),
+                        Colors.blue,
+                      ),
+                      const SizedBox(width: 10),
+                      _buildSummary(
+                        'Berlangsung',
+                        _plans
+                            .where((p) => p.status == 'ongoing')
+                            .length
+                            .toString(),
+                        Colors.orange,
+                      ),
+                      const SizedBox(width: 10),
+                      _buildSummary(
+                        'Berhasil',
+                        _plans
+                            .where((p) => p.status == 'success')
+                            .length
+                            .toString(),
+                        Colors.green,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Rencana Penyelamatan Makanan',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  ..._plans.map(
+                    (plan) => FoodRescuePlanCard(
+                      plan: plan,
+                      onEdit: () {
+                        _showPlanForm(plan: plan);
+                      },
+                      onDelete: () {
+                        _deletePlan(plan);
+                      },
+                      onStatusChange: () {
+                        _updateStatus(plan);
+                      },
                     ),
                   ),
-                )
-              : _plans.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.eco_outlined,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            'Belum ada rencana penyelamatan makanan.',
-                            style: TextStyle(fontSize: 16),
-                            textAlign: TextAlign.center,
-                          ),
-                          Text('Buat rencana pertamamu!'),
-                        ],
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadPlans,
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          const Text(
-                            'Kelola Bahan Makanan',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Rencanakan pemanfaatan bahan makanan '
-                            'dan kurangi limbah makanan.',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              _buildSummary(
-                                'Total Rencana',
-                                _plans.length.toString(),
-                                Colors.blue,
-                              ),
-                              const SizedBox(width: 10),
-                              _buildSummary(
-                                'Berlangsung',
-                                _plans
-                                    .where(
-                                      (p) => p.status == 'ongoing',
-                                    )
-                                    .length
-                                    .toString(),
-                                Colors.orange,
-                              ),
-                              const SizedBox(width: 10),
-                              _buildSummary(
-                                'Berhasil',
-                                _plans
-                                    .where(
-                                      (p) => p.status == 'success',
-                                    )
-                                    .length
-                                    .toString(),
-                                Colors.green,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Rencana Penyelamatan Makanan',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ..._plans.map(
-                            (plan) => FoodRescuePlanCard(
-                              plan: plan,
-                              onEdit: () {
-                                _showPlanForm(plan: plan);
-                              },
-                              onDelete: () {
-                                _deletePlan(plan);
-                              },
-                              onStatusChange: () {
-                                _updateStatus(plan);
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                ],
+              ),
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isLoading || _errorMessage != null
             ? null
@@ -718,17 +634,10 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
     );
   }
 
-  Widget _buildSummary(
-    String label,
-    String value,
-    Color color,
-  ) {
+  Widget _buildSummary(String label, String value, Color color) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 8,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(14),
