@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:savebite_mobile/request_board/models/food_request.dart';
+import 'package:savebite_mobile/request_board/theme/request_board_tokens.dart';
 import 'package:savebite_mobile/request_board/utils/request_formatters.dart';
+import 'package:savebite_mobile/request_board/widgets/savebite_board_components.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 /// Mengembalikan label bahasa Indonesia untuk nilai `effectiveStatus`.
 String requestStatusLabel(String effectiveStatus) {
@@ -22,192 +25,167 @@ String requestStatusLabel(String effectiveStatus) {
 String requestCardHeroTag(int requestId) => 'request-card-hero-$requestId';
 
 /// Badge status beranimasi untuk `effectiveStatus` pada [FoodRequest].
+///
+/// Mendelegasikan tampilan ke [SaveBiteStatusBadge] sesuai Figma Design System.
 class RequestStatusBadge extends StatelessWidget {
   final String effectiveStatus;
 
-  const RequestStatusBadge({
-    super.key,
-    required this.effectiveStatus,
-  });
+  const RequestStatusBadge({super.key, required this.effectiveStatus});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final (Color backgroundColor, Color foregroundColor) = switch (
-      effectiveStatus
-    ) {
-      'pending' => (
-          colorScheme.secondaryContainer,
-          colorScheme.onSecondaryContainer,
-        ),
-      'offered' => (
-          colorScheme.tertiaryContainer,
-          colorScheme.onTertiaryContainer,
-        ),
-      'fulfilled' => (
-          colorScheme.primaryContainer,
-          colorScheme.onPrimaryContainer,
-        ),
-      'expired' => (
-          colorScheme.errorContainer,
-          colorScheme.onErrorContainer,
-        ),
-      _ => (
-          colorScheme.surfaceContainerHighest,
-          colorScheme.onSurfaceVariant,
-        ),
-    };
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeInOut,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        requestStatusLabel(effectiveStatus),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: foregroundColor,
-              fontWeight: FontWeight.w600,
-            ),
-      ),
-    );
+    return SaveBiteStatusBadge(effectiveStatus: effectiveStatus);
   }
 }
 
-/// Kartu interaktif untuk menampilkan ringkasan satu [FoodRequest] di board.
+/// Kartu interaktif untuk menampilkan ringkasan satu [FoodRequest] di board
+/// sesuai desain Figma (`353:923–925`).
 class RequestCard extends StatelessWidget {
   final FoodRequest request;
   final VoidCallback? onTap;
+  final bool isOwnedByCurrentUser;
 
   const RequestCard({
     super.key,
     required this.request,
     this.onTap,
+    this.isOwnedByCurrentUser = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
+    final ownerLabel = isOwnedByCurrentUser
+        ? '${request.owner.displayName} (Anda)'
+        : request.owner.displayName;
+    final locationLabel = request.location.isNotEmpty
+        ? request.location
+        : 'Lokasi belum ditentukan';
+    final foodSummary =
+        '${request.foodItem} · ${formatRequestQuantity(request.quantity)} ${request.unit}';
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+    return Material(
+      color: SaveBiteColors.line,
+      shape: const RoundedRectangleBorder(
+        borderRadius: RequestBoardRadii.dialogBorder,
+        side: RequestBoardBorders.cardSide,
       ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        splashColor: SaveBiteColors.inkLight.withValues(alpha: 0.14),
+        highlightColor: SaveBiteColors.inkLight.withValues(alpha: 0.08),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Hero(
                 tag: requestCardHeroTag(request.id),
+                flightShuttleBuilder:
+                    (
+                      flightContext,
+                      animation,
+                      flightDirection,
+                      fromHeroContext,
+                      toHeroContext,
+                    ) {
+                      return SingleChildScrollView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        child: toHeroContext.widget,
+                      );
+                    },
                 child: Material(
                   type: MaterialType.transparency,
-                  child: Row(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Expanded(
-                        child: Text(
-                          request.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          SaveBiteStatusBadge(
+                            effectiveStatus: request.effectiveStatus,
                           ),
-                        ),
+                          _OfferCountPill(offerCount: request.offerCount),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      RequestStatusBadge(
-                        effectiveStatus: request.effectiveStatus,
+                      const SizedBox(height: 8),
+                      Text(
+                        request.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: SaveBiteColors.inkLight,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _InfoChip(
-                    icon: Icons.restaurant_outlined,
-                    label: request.foodItem,
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: SaveBiteColors.accentDarkGreen.withValues(alpha: 0.45),
+                  borderRadius: RequestBoardRadii.controlBorder,
+                  border: Border.all(
+                    color: SaveBiteColors.inkLight.withValues(alpha: 0.25),
+                    width: RequestBoardBorders.dividerWidth,
                   ),
-                  _InfoChip(
-                    icon: Icons.scale_outlined,
-                    label:
-                        '${formatRequestQuantity(request.quantity)} ${request.unit}',
-                  ),
-                ],
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.restaurant_outlined,
+                      size: 14,
+                      color: SaveBiteColors.paper,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        foodSummary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: SaveBiteColors.inkLight,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-              _MetaRow(
+              const SizedBox(height: 8),
+              _CompactMetaLine(
                 icon: Icons.location_on_outlined,
-                text: request.location.isNotEmpty
-                    ? request.location
-                    : 'Lokasi belum ditentukan',
+                text: locationLabel,
               ),
               const SizedBox(height: 4),
-              _MetaRow(
-                icon: Icons.person_outline,
-                text: request.owner.displayName,
+              _CompactMetaLine(
+                icon: Icons.person_outline_rounded,
+                text: ownerLabel,
+                fontWeight: isOwnedByCurrentUser
+                    ? FontWeight.w600
+                    : FontWeight.w500,
               ),
-              const SizedBox(height: 8),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.volunteer_activism_outlined,
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      '${request.offerCount} penawaran',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(
-                    Icons.schedule_outlined,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      formatRequestExpiresAt(request.expiresAt),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 4),
+              _CompactMetaLine(
+                icon: Icons.schedule_outlined,
+                text:
+                    'Batas waktu: ${formatRequestExpiresAt(request.expiresAt)}',
+                alpha: 0.85,
               ),
             ],
           ),
@@ -217,39 +195,41 @@ class RequestCard extends StatelessWidget {
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
+class _OfferCountPill extends StatelessWidget {
+  final int offerCount;
 
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-  });
+  const _OfferCountPill({required this.offerCount});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(8),
+        color: SaveBiteColors.accentDarkGreen.withValues(alpha: 0.5),
+        borderRadius: RequestBoardRadii.pillBorder,
+        border: Border.all(
+          color: SaveBiteColors.inkLight.withValues(alpha: 0.35),
+          width: RequestBoardBorders.dividerWidth,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: colorScheme.onSurfaceVariant),
+          const Icon(
+            Icons.volunteer_activism_outlined,
+            size: 13,
+            color: SaveBiteColors.paper,
+          ),
           const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
+          Text(
+            '$offerCount penawaran',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: SaveBiteColors.inkLight,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
             ),
           ),
         ],
@@ -258,31 +238,36 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _MetaRow extends StatelessWidget {
+class _CompactMetaLine extends StatelessWidget {
   final IconData icon;
   final String text;
+  final FontWeight fontWeight;
+  final double alpha;
 
-  const _MetaRow({
+  const _CompactMetaLine({
     required this.icon,
     required this.text,
+    this.fontWeight = FontWeight.w500,
+    this.alpha = 0.92,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
+    final color = SaveBiteColors.inkLight.withValues(alpha: alpha);
     return Row(
       children: [
-        Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
+        Icon(icon, size: 14, color: color),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: fontWeight,
+              height: 1.25,
             ),
           ),
         ),

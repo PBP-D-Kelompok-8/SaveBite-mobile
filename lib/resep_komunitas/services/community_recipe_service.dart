@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:savebite_mobile/auth/session_client.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 
 /// Error dari web service resep komunitas, dengan pesan yang ramah pengguna.
 class CommunityRecipeException implements Exception {
@@ -38,12 +38,13 @@ class CommunityRecipeService {
   /// GET /api/v3/recipes/?q=...
   Future<List<CommunityRecipe>> fetchRecipes({String? query}) async {
     final trimmed = query?.trim() ?? '';
-    final uri = Uri.parse(_collectionUrl).replace(
-      queryParameters: trimmed.isEmpty ? null : {'q': trimmed},
-    );
+    final uri = Uri.parse(_collectionUrl)
+        .replace(queryParameters: trimmed.isEmpty ? null : {'q': trimmed});
     final response = await _getPublic(uri);
     final decoded = _decode(response);
-    final items = decoded is Map<String, dynamic> ? decoded['results'] : decoded;
+    final items = decoded is Map<String, dynamic>
+        ? decoded['results']
+        : decoded;
     if (items is! List) {
       throw const CommunityRecipeException(
         'Format respons server tidak dikenali.',
@@ -55,7 +56,7 @@ class CommunityRecipeService {
         .toList();
   }
 
-  /// GET /api/v3/recipes/<id>/
+  /// GET /api/v3/recipes/id/
   Future<CommunityRecipe> fetchRecipe(int id) async {
     final response = await _getPublic(_detailUri(id));
     return _parseRecipe(response);
@@ -72,7 +73,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// PUT /api/v3/recipes/<id>/ (hanya pemilik resep).
+  /// PUT /api/v3/recipes/id/ (hanya pemilik resep).
   Future<CommunityRecipe> updateRecipe(CommunityRecipe recipe) async {
     final id = recipe.id;
     if (id == null) {
@@ -83,7 +84,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// DELETE /api/v3/recipes/<id>/ (hanya pemilik resep).
+  /// DELETE /api/v3/recipes/id/ (hanya pemilik resep).
   Future<void> deleteRecipe(int id) async {
     final response = await _send('DELETE', _detailUri(id));
     _ensureSuccess(response);

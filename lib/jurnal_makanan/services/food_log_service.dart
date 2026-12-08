@@ -203,14 +203,14 @@ class FoodLogService {
     return FoodLog.fromJson(_decodeMap(res));
   }
 
-  /// UPDATE sebagian (PATCH /food-logs/<id>/).
+  /// UPDATE sebagian (`PATCH /food-logs/<id>/`).
   Future<FoodLog> updateLog(int id, Map<String, dynamic> data) async {
     final res = await _send('PATCH', Uri.parse('$_api$id/'), body: data);
     if (res.statusCode != 200) throw _error(res);
     return FoodLog.fromJson(_decodeMap(res));
   }
 
-  /// DELETE (DELETE /food-logs/<id>/).
+  /// DELETE (`DELETE /food-logs/<id>/`).
   Future<void> deleteLog(int id) async {
     final res = await _send('DELETE', Uri.parse('$_api$id/'));
     if (res.statusCode != 204 && res.statusCode != 200) throw _error(res);

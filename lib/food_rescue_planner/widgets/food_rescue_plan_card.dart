@@ -73,9 +73,7 @@ class FoodRescuePlanCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -98,14 +96,8 @@ class FoodRescuePlanCard extends StatelessWidget {
                     if (value == 'delete') onDelete?.call();
                   },
                   itemBuilder: (context) => const [
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Text('Edit'),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Hapus'),
-                    ),
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'delete', child: Text('Hapus')),
                   ],
                 ),
               ],
@@ -130,10 +122,7 @@ class FoodRescuePlanCard extends StatelessWidget {
             ),
             if (plan.notes.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
-                plan.notes,
-                style: TextStyle(color: Colors.grey.shade700),
-              ),
+              Text(plan.notes, style: TextStyle(color: Colors.grey.shade700)),
             ],
             if (plan.status == 'ongoing') ...[
               const SizedBox(height: 12),

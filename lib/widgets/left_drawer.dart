@@ -45,16 +45,16 @@ class LeftDrawer extends StatelessWidget {
                 Text(
                   'SaveBite',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: SaveBiteColors.inkLight,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    color: SaveBiteColors.inkLight,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Food Waste Management',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
-                      ),
+                    color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -74,7 +74,8 @@ class LeftDrawer extends StatelessWidget {
                         statusLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
                               color: SaveBiteColors.inkLight,
                               fontWeight: FontWeight.w600,
                             ),
@@ -98,7 +99,7 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          
+
           ListTile(
             leading: const Icon(Icons.restaurant_menu_rounded),
             title: const Text('Food Rescue Planner'),
@@ -106,9 +107,7 @@ class LeftDrawer extends StatelessWidget {
               Navigator.pop(context);
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const FoodRescuePlanPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const FoodRescuePlanPage()),
               );
             },
           ),
@@ -136,7 +135,7 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          
+
           ListTile(
             leading: const Icon(Icons.forum_rounded),
             title: const Text('Request Board'),
@@ -148,7 +147,7 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          
+
           ListTile(
             leading: const Icon(Icons.analytics_rounded),
             title: const Text('Jurnal Jejak Makanan'),
@@ -160,10 +159,8 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          
-          
+
           // Menu untuk Resep Komunitas
-          
           if (session != null) ...[
             const Divider(),
             if (isAuthenticated)
@@ -194,7 +191,6 @@ class LeftDrawer extends StatelessWidget {
                 },
               ),
           ],
-
         ],
       ),
     );

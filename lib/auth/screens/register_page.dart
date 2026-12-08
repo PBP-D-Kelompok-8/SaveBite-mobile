@@ -170,8 +170,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                         padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
                                           color: SaveBiteColors.errorContainer,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           border: Border.all(
                                             color: SaveBiteColors.error,
                                             width: 1.5,
@@ -402,12 +403,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                           ),
                                         ),
                                         InkWell(
-                                          borderRadius:
-                                              BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
                                           onTap: _isSubmitting
                                               ? null
-                                              : () => Navigator.of(context)
-                                                  .pop(false),
+                                              : () =>
+                                                    Navigator.of(context)
+                                                        .pop(false),
                                           child: const Padding(
                                             padding: EdgeInsets.symmetric(
                                               vertical: 2,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
@@ -22,9 +22,8 @@ bool isRecipeOwner(SaveBiteSessionClient session, CommunityRecipe recipe) {
 Future<bool> ensureLoggedIn(BuildContext context) async {
   final session = context.read<SaveBiteSessionClient>();
   if (session.isAuthenticated) return true;
-  await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => const LoginPage()),
-  );
+  await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(builder: (_) => const LoginPage()));
   return session.isAuthenticated;
 }
 

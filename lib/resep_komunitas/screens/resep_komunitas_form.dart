@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
@@ -66,7 +66,8 @@ class _ResepKomunitasFormState extends State<ResepKomunitasForm> {
     if (text.isEmpty) return null; // opsional
     if (text.length > 500) return 'Maksimal 500 karakter.';
     final uri = Uri.tryParse(text);
-    final valid = uri != null &&
+    final valid =
+        uri != null &&
         (uri.scheme == 'http' || uri.scheme == 'https') &&
         uri.host.isNotEmpty;
     return valid
@@ -167,7 +168,8 @@ class _ResepKomunitasFormState extends State<ResepKomunitasForm> {
         enabled: !_isSubmitting,
         minLines: maxLines,
         maxLines: maxLines,
-        keyboardType: keyboardType ??
+        keyboardType:
+            keyboardType ??
             (maxLines > 1 ? TextInputType.multiline : TextInputType.text),
         decoration: InputDecoration(
           labelText: label,
@@ -185,9 +187,7 @@ class _ResepKomunitasFormState extends State<ResepKomunitasForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Resep' : 'Bagikan Resep'),
-      ),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Resep' : 'Bagikan Resep')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -239,10 +239,8 @@ class _ResepKomunitasFormState extends State<ResepKomunitasForm> {
                       label: 'Deskripsi',
                       hint: 'Nasi goreng dengan sayur segar.',
                       maxLines: 3,
-                      validator: (v) => _validateRequired(
-                        v,
-                        'Deskripsi tidak boleh kosong.',
-                      ),
+                      validator: (v) =>
+                          _validateRequired(v, 'Deskripsi tidak boleh kosong.'),
                     ),
                     _buildField(
                       fieldKey: const Key('form_ingredients_field'),

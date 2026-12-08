@@ -24,6 +24,7 @@ class EditNotePage extends StatefulWidget {
 class _EditNotePageState extends State<EditNotePage> {
   final _formKey = GlobalKey<FormState>();
   SaveBiteSessionClient? _ownedSessionClient;
+  late final SaveBiteSessionClient _sessionClient;
   late final TextEditingController _noteController;
   late final KatalogApiService _apiService;
 
@@ -33,14 +34,17 @@ class _EditNotePageState extends State<EditNotePage> {
   void initState() {
     super.initState();
     _noteController = TextEditingController(text: widget.recipe.note);
+    _sessionClient = _resolveSessionClient();
     _apiService =
-        widget.apiService ??
-        KatalogApiService(sessionClient: _resolveSessionClient());
+        widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
   }
 
   SaveBiteSessionClient _resolveSessionClient() {
     if (widget.sessionClient != null) {
       return widget.sessionClient!;
+    }
+    if (widget.apiService != null) {
+      return widget.apiService!.sessionClient;
     }
     final globalSession = findGlobalSessionClient(context);
     if (globalSession != null) {
@@ -58,8 +62,17 @@ class _EditNotePageState extends State<EditNotePage> {
   }
 
   Future<void> _saveNote() async {
+    if (_isSaving) {
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
+    }
+
+    if (!_sessionClient.isAuthenticated) {
+      final loggedIn = await openGlobalLoginPage(context, _sessionClient);
+      if (!mounted || !loggedIn) return;
     }
 
     setState(() {
@@ -72,31 +85,35 @@ class _EditNotePageState extends State<EditNotePage> {
         note: _noteController.text.trim(),
       );
       if (!mounted) return;
-      Navigator.pop(context, updated);
+      Navigator.pop(context, _sessionClient.isAuthenticated ? updated : null);
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isUnauthorized
-                ? 'Sesi login berakhir. Silakan masuk kembali.'
-                : error.message,
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              error.isUnauthorized
+                  ? 'Sesi login berakhir. Silakan masuk kembali.'
+                  : error.message,
+            ),
           ),
-        ),
-      );
+        );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal menyimpan catatan. Coba lagi nanti.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Gagal menyimpan catatan. Coba lagi nanti.'),
+          ),
+        );
     }
   }
 
@@ -106,7 +123,12 @@ class _EditNotePageState extends State<EditNotePage> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Catatan Resep')),
+      appBar: AppBar(
+        title: const Text(
+          'Edit Catatan Resep',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Card(

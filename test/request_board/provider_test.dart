@@ -37,45 +37,47 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('caches public page 1 and falls back to offlineCached on network error',
-      () async {
-    var shouldFail = false;
+  test(
+    'caches public page 1 and falls back to offlineCached on network error',
+    () async {
+      var shouldFail = false;
 
-    final sessionClient = SaveBiteSessionClient(
-      baseUrl: 'https://example.test',
-      httpClient: MockClient((request) async {
-        if (shouldFail) {
-          throw http.ClientException('No internet');
-        }
-        return http.Response(
-          jsonEncode({
-            'count': 1,
-            'page': 1,
-            'page_size': 20,
-            'total_pages': 1,
-            'results': [_requestJson(101, 'Publik Halaman 1')],
-          }),
-          200,
-        );
-      }),
-    );
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          if (shouldFail) {
+            throw http.ClientException('No internet');
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+              'results': [_requestJson(101, 'Publik Halaman 1')],
+            }),
+            200,
+          );
+        }),
+      );
 
-    final provider = RequestBoardProvider(
-      service: RequestBoardService(sessionClient: sessionClient),
-    );
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
 
-    await provider.loadRequests();
-    expect(provider.boardStatus, RequestBoardStatus.success);
-    expect(provider.requests.single.title, 'Publik Halaman 1');
+      await provider.loadRequests();
+      expect(provider.boardStatus, RequestBoardStatus.success);
+      expect(provider.requests.single.title, 'Publik Halaman 1');
 
-    // Sekarang simulasi offline.
-    shouldFail = true;
-    await provider.refresh();
+      // Sekarang simulasi offline.
+      shouldFail = true;
+      await provider.refresh();
 
-    expect(provider.boardStatus, RequestBoardStatus.offlineCached);
-    expect(provider.isOfflineCached, isTrue);
-    expect(provider.requests.single.title, 'Publik Halaman 1');
-  });
+      expect(provider.boardStatus, RequestBoardStatus.offlineCached);
+      expect(provider.isOfflineCached, isTrue);
+      expect(provider.requests.single.title, 'Publik Halaman 1');
+    },
+  );
 
   test('never caches or falls back to public cache when mine=true', () async {
     var shouldFail = false;
@@ -121,113 +123,120 @@ void main() {
     expect(provider.isOfflineCached, isFalse);
   });
 
-  test('ignores stale search response when newer filter arrives first',
-      () async {
-    final firstCompleter = Completer<http.Response>();
+  test(
+    'ignores stale search response when newer filter arrives first',
+    () async {
+      final firstCompleter = Completer<http.Response>();
 
-    final sessionClient = SaveBiteSessionClient(
-      baseUrl: 'https://example.test',
-      httpClient: MockClient((request) async {
-        final q = request.url.queryParameters['q'] ?? '';
-        if (q == 'lama') {
-          return firstCompleter.future;
-        }
-        return http.Response(
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          final q = request.url.queryParameters['q'] ?? '';
+          if (q == 'lama') {
+            return firstCompleter.future;
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'page': 1,
+              'page_size': 20,
+              'total_pages': 1,
+              'results': [_requestJson(2, 'Hasil Baru')],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
+
+      final slowFuture = provider.setSearchQuery('lama');
+      await provider.setSearchQuery('baru');
+
+      expect(provider.requests.single.title, 'Hasil Baru');
+
+      // Respons lama tiba belakangan -> harus diabaikan.
+      firstCompleter.complete(
+        http.Response(
           jsonEncode({
             'count': 1,
             'page': 1,
             'page_size': 20,
             'total_pages': 1,
-            'results': [_requestJson(2, 'Hasil Baru')],
+            'results': [_requestJson(1, 'Hasil Lama')],
           }),
           200,
-        );
-      }),
-    );
+        ),
+      );
+      await slowFuture;
 
-    final provider = RequestBoardProvider(
-      service: RequestBoardService(sessionClient: sessionClient),
-    );
+      expect(provider.requests.single.title, 'Hasil Baru');
+    },
+  );
 
-    final slowFuture = provider.setSearchQuery('lama');
-    await provider.setSearchQuery('baru');
+  test(
+    'pagination loads page 2 and recovers from 404 by reloading page 1',
+    () async {
+      var return404OnPage2 = false;
 
-    expect(provider.requests.single.title, 'Hasil Baru');
-
-    // Respons lama tiba belakangan -> harus diabaikan.
-    firstCompleter.complete(
-      http.Response(
-        jsonEncode({
-          'count': 1,
-          'page': 1,
-          'page_size': 20,
-          'total_pages': 1,
-          'results': [_requestJson(1, 'Hasil Lama')],
-        }),
-        200,
-      ),
-    );
-    await slowFuture;
-
-    expect(provider.requests.single.title, 'Hasil Baru');
-  });
-
-  test('pagination loads page 2 and recovers from 404 by reloading page 1',
-      () async {
-    var return404OnPage2 = false;
-
-    final sessionClient = SaveBiteSessionClient(
-      baseUrl: 'https://example.test',
-      httpClient: MockClient((request) async {
-        final page = request.url.queryParameters['page'] ?? '1';
-        if (page == '2') {
-          if (return404OnPage2) {
-            return http.Response(jsonEncode({'detail': 'Invalid page.'}), 404);
+      final sessionClient = SaveBiteSessionClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          final page = request.url.queryParameters['page'] ?? '1';
+          if (page == '2') {
+            if (return404OnPage2) {
+              return http.Response(
+                jsonEncode({'detail': 'Invalid page.'}),
+                404,
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'count': 21,
+                'page': 2,
+                'page_size': 20,
+                'total_pages': 2,
+                'results': [_requestJson(21, 'Item Halaman 2')],
+              }),
+              200,
+            );
           }
+
           return http.Response(
             jsonEncode({
               'count': 21,
-              'page': 2,
+              'page': 1,
               'page_size': 20,
               'total_pages': 2,
-              'results': [_requestJson(21, 'Item Halaman 2')],
+              'results': [_requestJson(1, 'Item Halaman 1')],
             }),
             200,
           );
-        }
+        }),
+      );
 
-        return http.Response(
-          jsonEncode({
-            'count': 21,
-            'page': 1,
-            'page_size': 20,
-            'total_pages': 2,
-            'results': [_requestJson(1, 'Item Halaman 1')],
-          }),
-          200,
-        );
-      }),
-    );
+      final provider = RequestBoardProvider(
+        service: RequestBoardService(sessionClient: sessionClient),
+      );
 
-    final provider = RequestBoardProvider(
-      service: RequestBoardService(sessionClient: sessionClient),
-    );
+      await provider.loadRequests();
+      expect(provider.hasNextPage, isTrue);
 
-    await provider.loadRequests();
-    expect(provider.hasNextPage, isTrue);
+      await provider.loadNextPage();
+      expect(provider.requests.length, 2);
+      expect(provider.hasNextPage, isFalse);
 
-    await provider.loadNextPage();
-    expect(provider.requests.length, 2);
-    expect(provider.hasNextPage, isFalse);
+      // Uji skenario 404 saat memuat halaman 2 -> otomatis reload halaman 1.
+      return404OnPage2 = true;
+      await provider.loadRequests();
+      await provider.loadNextPage();
 
-    // Uji skenario 404 saat memuat halaman 2 -> otomatis reload halaman 1.
-    return404OnPage2 = true;
-    await provider.loadRequests();
-    await provider.loadNextPage();
-
-    expect(provider.currentPage, 1);
-    expect(provider.requests.single.title, 'Item Halaman 1');
-  });
+      expect(provider.currentPage, 1);
+      expect(provider.requests.single.title, 'Item Halaman 1');
+    },
+  );
 
   test('logout resets mineOnly and refreshes board', () async {
     final requestedMineFlags = <String?>[];
@@ -353,50 +362,64 @@ void main() {
       );
     }
 
-    test('filters out non-matching status, query, and mineOnly items',
-        () async {
-      final provider = buildProvider(initialResults: []);
+    test(
+      'filters out non-matching status, query, and mineOnly items',
+      () async {
+        final provider = buildProvider(initialResults: []);
 
-      await provider.setStatusFilter('fulfilled');
-      provider.upsertRequest(buildItem(id: 10, status: 'pending'));
-      expect(provider.requests, isEmpty);
-      expect(provider.totalCount, 0);
+        await provider.setStatusFilter('fulfilled');
+        provider.upsertRequest(buildItem(id: 10, status: 'pending'));
+        expect(provider.requests, isEmpty);
+        expect(provider.totalCount, 0);
 
-      await provider.resetFilters();
-      await provider.setSearchQuery('wortel');
-      provider.upsertRequest(
-        buildItem(id: 11, title: 'Beras', foodItem: 'Beras', location: 'Depok'),
-      );
-      expect(provider.requests, isEmpty);
+        await provider.resetFilters();
+        await provider.setSearchQuery('wortel');
+        provider.upsertRequest(
+          buildItem(
+            id: 11,
+            title: 'Beras',
+            foodItem: 'Beras',
+            location: 'Depok',
+          ),
+        );
+        expect(provider.requests, isEmpty);
 
-      provider.upsertRequest(
-        buildItem(id: 12, title: 'Sayur', foodItem: 'Wortel', location: 'Bogor'),
-      );
-      expect(provider.requests.map((e) => e.id), [12]);
+        provider.upsertRequest(
+          buildItem(
+            id: 12,
+            title: 'Sayur',
+            foodItem: 'Wortel',
+            location: 'Bogor',
+          ),
+        );
+        expect(provider.requests.map((e) => e.id), [12]);
 
-      await provider.resetFilters();
-      await provider.setMineOnly(true);
-      provider.upsertRequest(buildItem(id: 13, ownerId: 2));
-      expect(provider.requests, isEmpty);
-      provider.upsertRequest(buildItem(id: 14, ownerId: 1));
-      expect(provider.requests.map((e) => e.id), [14]);
-    });
+        await provider.resetFilters();
+        await provider.setMineOnly(true);
+        provider.upsertRequest(buildItem(id: 13, ownerId: 2));
+        expect(provider.requests, isEmpty);
+        provider.upsertRequest(buildItem(id: 14, ownerId: 1));
+        expect(provider.requests.map((e) => e.id), [14]);
+      },
+    );
 
-    test('removes existing item when update no longer matches active filter',
-        () async {
-      final provider = buildProvider(
-        initialResults: [_requestJson(1, 'Beras Pending')],
-      );
-      await provider.setStatusFilter('pending');
-      expect(provider.requests.length, 1);
-      expect(provider.totalCount, 1);
+    test(
+      'removes existing item when update no longer matches active filter',
+      () async {
+        final provider = buildProvider(
+          initialResults: [_requestJson(1, 'Beras Pending')],
+        );
+        await provider.setStatusFilter('pending');
+        expect(provider.requests.length, 1);
+        expect(provider.totalCount, 1);
 
-      provider.upsertRequest(
-        buildItem(id: 1, title: 'Beras Terpenuhi', status: 'fulfilled'),
-      );
-      expect(provider.requests, isEmpty);
-      expect(provider.totalCount, 0);
-    });
+        provider.upsertRequest(
+          buildItem(id: 1, title: 'Beras Terpenuhi', status: 'fulfilled'),
+        );
+        expect(provider.requests, isEmpty);
+        expect(provider.totalCount, 0);
+      },
+    );
 
     test('respects oldest sort with and without next page', () async {
       final singlePageProvider = buildProvider(
@@ -422,154 +445,161 @@ void main() {
   });
 
   group('resilience against malformed responses and unexpected errors', () {
-    test('HTTP 200 non-JSON HTML ends in error state instead of stuck loading',
-        () async {
-      final sessionClient = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: MockClient((_) async {
-          return http.Response('<html>error</html>', 200);
-        }),
-      );
-
-      final provider = RequestBoardProvider(
-        service: RequestBoardService(sessionClient: sessionClient),
-      );
-
-      await provider.loadRequests();
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isLoading, isFalse);
-      expect(provider.errorMessage, isNotNull);
-    });
-
-    test('HTTP 200 malformed JSON ends in error state instead of stuck loading',
-        () async {
-      final sessionClient = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: MockClient((_) async {
-          return http.Response('{"results": ["not-a-map"]}', 200);
-        }),
-      );
-
-      final provider = RequestBoardProvider(
-        service: RequestBoardService(sessionClient: sessionClient),
-      );
-
-      await provider.loadRequests();
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isLoading, isFalse);
-      expect(provider.errorMessage, isNotNull);
-    });
-
-    test('catch-all handles unexpected errors in loadRequests and loadNextPage',
-        () async {
-      var throwOnPage1 = true;
-      var throwOnPage2 = false;
-
-      final service = _StubRequestBoardService(
-        sessionClient: SaveBiteSessionClient(
+    test(
+      'HTTP 200 non-JSON HTML ends in error state instead of stuck loading',
+      () async {
+        final sessionClient = SaveBiteSessionClient(
           baseUrl: 'https://example.test',
-          httpClient: MockClient((_) async => http.Response('', 200)),
-        ),
-        onFetchRequests: (page) async {
-          if (page == 1 && throwOnPage1) {
-            throw StateError('Unexpected parser crash');
-          }
-          if (page == 2 && throwOnPage2) {
-            throw StateError('Unexpected page 2 crash');
-          }
-          return PaginatedResponse<FoodRequest>(
-            count: 25,
-            page: 1,
-            pageSize: 20,
-            totalPages: 2,
-            results: [FoodRequest.fromJson(_requestJson(1, 'Halaman 1'))],
-          );
-        },
-      );
+          httpClient: MockClient((_) async {
+            return http.Response('<html>error</html>', 200);
+          }),
+        );
 
-      final provider = RequestBoardProvider(service: service);
+        final provider = RequestBoardProvider(
+          service: RequestBoardService(sessionClient: sessionClient),
+        );
 
-      await provider.loadRequests();
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isLoading, isFalse);
-      expect(
-        provider.errorMessage,
-        'Terjadi kesalahan saat memproses respons server.',
-      );
-
-      throwOnPage1 = false;
-      throwOnPage2 = true;
-      await provider.loadRequests();
-      expect(provider.boardStatus, RequestBoardStatus.success);
-      expect(provider.hasNextPage, isTrue);
-
-      await provider.loadNextPage();
-      expect(provider.isLoadingMore, isFalse);
-      expect(
-        provider.errorMessage,
-        'Terjadi kesalahan saat memproses respons server.',
-      );
-    });
+        await provider.loadRequests();
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isLoading, isFalse);
+        expect(provider.errorMessage, isNotNull);
+      },
+    );
 
     test(
-        'offline search or status filter does not fall back to raw public cache',
-        () async {
-      var shouldFail = false;
+      'HTTP 200 malformed JSON ends in error state instead of stuck loading',
+      () async {
+        final sessionClient = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient((_) async {
+            return http.Response('{"results": ["not-a-map"]}', 200);
+          }),
+        );
 
-      final sessionClient = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: MockClient((_) async {
-          if (shouldFail) {
-            throw http.ClientException('No internet');
-          }
-          return http.Response(
-            jsonEncode({
-              'count': 1,
-              'page': 1,
-              'page_size': 20,
-              'total_pages': 1,
-              'results': [_requestJson(101, 'Publik Halaman 1')],
-            }),
-            200,
-          );
-        }),
-      );
+        final provider = RequestBoardProvider(
+          service: RequestBoardService(sessionClient: sessionClient),
+        );
 
-      final provider = RequestBoardProvider(
-        service: RequestBoardService(sessionClient: sessionClient),
-      );
+        await provider.loadRequests();
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isLoading, isFalse);
+        expect(provider.errorMessage, isNotNull);
+      },
+    );
 
-      await provider.loadRequests();
-      expect(provider.boardStatus, RequestBoardStatus.success);
-      expect(provider.requests.single.title, 'Publik Halaman 1');
+    test(
+      'catch-all handles unexpected errors in loadRequests and loadNextPage',
+      () async {
+        var throwOnPage1 = true;
+        var throwOnPage2 = false;
 
-      shouldFail = true;
-      await provider.setSearchQuery('beras');
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isOfflineCached, isFalse);
-      expect(provider.requests, isEmpty);
+        final service = _StubRequestBoardService(
+          sessionClient: SaveBiteSessionClient(
+            baseUrl: 'https://example.test',
+            httpClient: MockClient((_) async => http.Response('', 200)),
+          ),
+          onFetchRequests: (page) async {
+            if (page == 1 && throwOnPage1) {
+              throw StateError('Unexpected parser crash');
+            }
+            if (page == 2 && throwOnPage2) {
+              throw StateError('Unexpected page 2 crash');
+            }
+            return PaginatedResponse<FoodRequest>(
+              count: 25,
+              page: 1,
+              pageSize: 20,
+              totalPages: 2,
+              results: [FoodRequest.fromJson(_requestJson(1, 'Halaman 1'))],
+            );
+          },
+        );
 
-      await provider.resetFilters();
-      expect(provider.boardStatus, RequestBoardStatus.offlineCached);
-      expect(provider.requests.single.title, 'Publik Halaman 1');
+        final provider = RequestBoardProvider(service: service);
 
-      await provider.setStatusFilter('fulfilled');
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isOfflineCached, isFalse);
-      expect(provider.requests, isEmpty);
+        await provider.loadRequests();
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isLoading, isFalse);
+        expect(
+          provider.errorMessage,
+          'Terjadi kesalahan saat memproses respons server.',
+        );
 
-      await provider.resetFilters();
-      await provider.setSort('oldest');
-      expect(provider.boardStatus, RequestBoardStatus.error);
-      expect(provider.isOfflineCached, isFalse);
-      expect(provider.requests, isEmpty);
-    });
+        throwOnPage1 = false;
+        throwOnPage2 = true;
+        await provider.loadRequests();
+        expect(provider.boardStatus, RequestBoardStatus.success);
+        expect(provider.hasNextPage, isTrue);
+
+        await provider.loadNextPage();
+        expect(provider.isLoadingMore, isFalse);
+        expect(
+          provider.errorMessage,
+          'Terjadi kesalahan saat memproses respons server.',
+        );
+      },
+    );
+
+    test(
+      'offline search or status filter does not fall back to raw public cache',
+      () async {
+        var shouldFail = false;
+
+        final sessionClient = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient((_) async {
+            if (shouldFail) {
+              throw http.ClientException('No internet');
+            }
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'page': 1,
+                'page_size': 20,
+                'total_pages': 1,
+                'results': [_requestJson(101, 'Publik Halaman 1')],
+              }),
+              200,
+            );
+          }),
+        );
+
+        final provider = RequestBoardProvider(
+          service: RequestBoardService(sessionClient: sessionClient),
+        );
+
+        await provider.loadRequests();
+        expect(provider.boardStatus, RequestBoardStatus.success);
+        expect(provider.requests.single.title, 'Publik Halaman 1');
+
+        shouldFail = true;
+        await provider.setSearchQuery('beras');
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isOfflineCached, isFalse);
+        expect(provider.requests, isEmpty);
+
+        await provider.resetFilters();
+        expect(provider.boardStatus, RequestBoardStatus.offlineCached);
+        expect(provider.requests.single.title, 'Publik Halaman 1');
+
+        await provider.setStatusFilter('fulfilled');
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isOfflineCached, isFalse);
+        expect(provider.requests, isEmpty);
+
+        await provider.resetFilters();
+        await provider.setSort('oldest');
+        expect(provider.boardStatus, RequestBoardStatus.error);
+        expect(provider.isOfflineCached, isFalse);
+        expect(provider.requests, isEmpty);
+      },
+    );
   });
 }
 
 class _StubRequestBoardService extends RequestBoardService {
   final Future<PaginatedResponse<FoodRequest>> Function(int page)
-      onFetchRequests;
+  onFetchRequests;
 
   _StubRequestBoardService({
     required super.sessionClient,

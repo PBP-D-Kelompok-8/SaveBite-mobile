@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:savebite_mobile/resep_komunitas/model/communityRecipe.dart';
+import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
 
 class RecipeCard extends StatelessWidget {
   const RecipeCard({
@@ -173,9 +173,7 @@ class RecipeCard extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: const Color(0xFF527B86),
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),
     );
