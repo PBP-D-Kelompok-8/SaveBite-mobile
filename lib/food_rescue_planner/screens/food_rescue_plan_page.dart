@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:savebite_mobile/auth/session_client.dart';
+import 'package:savebite_mobile/widgets/left_drawer.dart';
 
 import '../models/food_rescue_plan.dart';
 import '../services/food_rescue_plan_service.dart';
@@ -16,6 +17,8 @@ class FoodRescuePlanPage extends StatefulWidget {
 
 class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   late final FoodRescuePlanService _service;
+
+  SaveBiteSessionClient get _session => context.read<SaveBiteSessionClient>();
 
   final List<FoodRescuePlan> _plans = [];
 
@@ -33,6 +36,15 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
 
   // READ: Mengambil rencana penyelamatan makanan dari Django API.
   Future<void> _loadPlans() async {
+    if (!_session.isAuthenticated) {
+      setState(() {
+        _plans.clear();
+        _errorMessage = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -54,7 +66,13 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = e.message;
+        if (e.statusCode == 401 || e.statusCode == 403) {
+          _plans.clear();
+          _errorMessage = null;
+        } else {
+          _errorMessage = e.message;
+        }
+
         _isLoading = false;
       });
     } catch (e) {
@@ -482,6 +500,7 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const LeftDrawer(),
       appBar: AppBar(
         title: const Text(
           'Food Rescue Planner',
@@ -599,7 +618,16 @@ class _FoodRescuePlanPageState extends State<FoodRescuePlanPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isLoading || _errorMessage != null
             ? null
-            : () => _showPlanForm(),
+            : () {
+                if (!_session.isAuthenticated) {
+                  _showMessage(
+                    'Silakan masuk terlebih dahulu untuk membuat rencana.',
+                  );
+                  return;
+                }
+
+                _showPlanForm();
+              },
         icon: const Icon(Icons.add),
         label: const Text('Tambah Rencana'),
       ),
