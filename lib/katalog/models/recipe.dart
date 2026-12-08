@@ -1,4 +1,5 @@
-String _buildRecipeSubtitle(String category, String area) {
+/// Menggabungkan kategori dan asal masakan untuk subjudul kartu resep.
+String buildRecipeSubtitle(String category, String area) {
   final parts = <String>[];
   if (category.isNotEmpty) {
     parts.add(category);
@@ -39,7 +40,7 @@ class RecipeSummary {
   }
 
   /// Gabungan kategori dan asal masakan untuk ditampilkan di bawah judul.
-  String get subtitle => _buildRecipeSubtitle(category, area);
+  String get subtitle => buildRecipeSubtitle(category, area);
 }
 
 /// Satu bahan beserta takaran pada detail resep.
@@ -127,7 +128,7 @@ class RecipeDetail {
   }
 
   /// Gabungan kategori dan asal masakan untuk ditampilkan di bawah judul.
-  String get subtitle => _buildRecipeSubtitle(category, area);
+  String get subtitle => buildRecipeSubtitle(category, area);
 
   /// Membuat salinan dengan status bookmark yang diperbarui.
   RecipeDetail copyWith({
