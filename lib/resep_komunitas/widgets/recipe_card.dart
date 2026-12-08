@@ -173,9 +173,7 @@ class RecipeCard extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: const Color(0xFF527B86),
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
       ),
     );

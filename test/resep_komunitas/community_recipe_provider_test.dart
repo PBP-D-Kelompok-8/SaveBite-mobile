@@ -93,10 +93,9 @@ void main() {
     await provider.loadRecipes();
     provider.setMineOnly(true);
 
-    expect(
-      provider.visibleRecipes('alice').map((r) => r.title),
-      ['Nasi Goreng Sisa'],
-    );
+    expect(provider.visibleRecipes('alice').map((r) => r.title), [
+      'Nasi Goreng Sisa',
+    ]);
     expect(provider.visibleRecipes(null), isEmpty);
 
     provider.setMineOnly(false);

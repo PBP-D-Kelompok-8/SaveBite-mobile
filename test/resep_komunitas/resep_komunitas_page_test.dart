@@ -57,8 +57,9 @@ void main() {
       expect(service.fetchCount, 1);
     });
 
-    testWidgets('tombol edit dan hapus hanya muncul untuk pemilik resep',
-        (tester) async {
+    testWidgets('tombol edit dan hapus hanya muncul untuk pemilik resep', (
+      tester,
+    ) async {
       arrange(loggedIn: true); // login sebagai alice
       await pumpPage(tester);
 
@@ -76,8 +77,9 @@ void main() {
       expect(find.byKey(const Key('recipe_delete_1')), findsNothing);
     });
 
-    testWidgets('pencarian memanggil API dengan kata kunci (debounce)',
-        (tester) async {
+    testWidgets('pencarian memanggil API dengan kata kunci (debounce)', (
+      tester,
+    ) async {
       arrange();
       await pumpPage(tester);
 
@@ -107,8 +109,9 @@ void main() {
       expect(find.text('Nasi Goreng Sisa'), findsOneWidget);
     });
 
-    testWidgets('tamu menekan tombol bagikan diarahkan ke halaman login',
-        (tester) async {
+    testWidgets('tamu menekan tombol bagikan diarahkan ke halaman login', (
+      tester,
+    ) async {
       arrange();
       await pumpPage(tester);
 
@@ -135,8 +138,9 @@ void main() {
       expect(service.stored.map((r) => r.id), [2]);
     });
 
-    testWidgets('filter Resep Saya hanya menampilkan resep milik pengguna',
-        (tester) async {
+    testWidgets('filter Resep Saya hanya menampilkan resep milik pengguna', (
+      tester,
+    ) async {
       arrange(loggedIn: true);
       await pumpPage(tester);
 
@@ -149,7 +153,9 @@ void main() {
   });
 
   group('RecipeDetailScreen', () {
-    testWidgets('menampilkan data terbaru dari endpoint detail', (tester) async {
+    testWidgets('menampilkan data terbaru dari endpoint detail', (
+      tester,
+    ) async {
       arrange();
       useTallScreen(tester);
       // Versi di server berbeda dari data awal yang dibawa dari daftar.
@@ -183,7 +189,9 @@ void main() {
         buildTestApp(
           session: session,
           provider: provider,
-          home: RecipeDetailScreen(recipe: sampleRecipe(id: 1, author: 'alice')),
+          home: RecipeDetailScreen(
+            recipe: sampleRecipe(id: 1, author: 'alice'),
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -38,12 +38,13 @@ class CommunityRecipeService {
   /// GET /api/v3/recipes/?q=...
   Future<List<CommunityRecipe>> fetchRecipes({String? query}) async {
     final trimmed = query?.trim() ?? '';
-    final uri = Uri.parse(_collectionUrl).replace(
-      queryParameters: trimmed.isEmpty ? null : {'q': trimmed},
-    );
+    final uri = Uri.parse(_collectionUrl)
+        .replace(queryParameters: trimmed.isEmpty ? null : {'q': trimmed});
     final response = await _getPublic(uri);
     final decoded = _decode(response);
-    final items = decoded is Map<String, dynamic> ? decoded['results'] : decoded;
+    final items = decoded is Map<String, dynamic>
+        ? decoded['results']
+        : decoded;
     if (items is! List) {
       throw const CommunityRecipeException(
         'Format respons server tidak dikenali.',

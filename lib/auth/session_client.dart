@@ -224,7 +224,8 @@ class SaveBiteSessionClient extends ChangeNotifier {
 
     throw _buildAuthException(
       response,
-      fallbackMessage: 'Pendaftaran gagal. Periksa kembali data yang dimasukkan.',
+      fallbackMessage:
+          'Pendaftaran gagal. Periksa kembali data yang dimasukkan.',
     );
   }
 
@@ -401,9 +402,7 @@ class SaveBiteSessionClient extends ChangeNotifier {
     bool includeAuth = true,
     Map<String, String>? extraHeaders,
   }) {
-    final headers = <String, String>{
-      'Accept': 'application/json',
-    };
+    final headers = <String, String>{'Accept': 'application/json'};
 
     if (contentType != null) {
       headers['Content-Type'] = contentType;

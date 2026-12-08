@@ -27,10 +27,10 @@ CommunityRecipe sampleRecipe({
 /// Pengganti service asli: "server" di memori, tanpa jaringan.
 class FakeRecipeService extends CommunityRecipeService {
   FakeRecipeService({List<CommunityRecipe> seed = const []})
-      : _store = List<CommunityRecipe>.of(seed),
-        super(
-          sessionClient: SaveBiteSessionClient(baseUrl: 'https://example.test'),
-        );
+    : _store = List<CommunityRecipe>.of(seed),
+      super(
+        sessionClient: SaveBiteSessionClient(baseUrl: 'https://example.test'),
+      );
 
   final List<CommunityRecipe> _store;
   bool failLoad = false;

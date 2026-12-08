@@ -78,8 +78,9 @@ void main() {
   }
 
   group('ResepKomunitasForm', () {
-    testWidgets('menampilkan error validasi saat field wajib kosong',
-        (tester) async {
+    testWidgets('menampilkan error validasi saat field wajib kosong', (
+      tester,
+    ) async {
       await openForm(tester);
 
       await tester.tap(find.byKey(const Key('form_submit_button')));
@@ -104,13 +105,16 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('Masukkan URL gambar yang valid (diawali http:// atau https://).'),
+        find.text(
+          'Masukkan URL gambar yang valid (diawali http:// atau https://).',
+        ),
         findsOneWidget,
       );
     });
 
-    testWidgets('menyimpan resep baru lewat API lalu menutup form',
-        (tester) async {
+    testWidgets('menyimpan resep baru lewat API lalu menutup form', (
+      tester,
+    ) async {
       await openForm(tester);
       await fillValidForm(tester);
 
@@ -123,8 +127,9 @@ void main() {
       expect(find.text('Resep berhasil dibagikan!'), findsOneWidget);
     });
 
-    testWidgets('menampilkan error validasi dari server di bawah field',
-        (tester) async {
+    testWidgets('menampilkan error validasi dari server di bawah field', (
+      tester,
+    ) async {
       await openForm(tester);
       // Dipasang setelah openForm karena service dibuat di dalam openForm.
       service.failSaveWith = const CommunityRecipeException(
@@ -141,8 +146,9 @@ void main() {
       expect(find.byKey(const Key('form_title_field')), findsOneWidget);
     });
 
-    testWidgets('mode edit mengisi field dan menyimpan perubahan',
-        (tester) async {
+    testWidgets('mode edit mengisi field dan menyimpan perubahan', (
+      tester,
+    ) async {
       final existing = sampleRecipe(id: 1, title: 'Nasi Goreng Sisa');
       await openForm(tester, recipe: existing, seed: [existing]);
 

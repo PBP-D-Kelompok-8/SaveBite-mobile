@@ -92,17 +92,11 @@ class SaveBiteTheme {
   }) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(
-        color: SaveBiteColors.inkDark,
-        width: 2,
-      ),
+      borderSide: const BorderSide(color: SaveBiteColors.inkDark, width: 2),
     );
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(
-        color: SaveBiteColors.error,
-        width: 2,
-      ),
+      borderSide: const BorderSide(color: SaveBiteColors.error, width: 2),
     );
 
     return InputDecoration(
@@ -121,10 +115,7 @@ class SaveBiteTheme {
       enabledBorder: border,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: SaveBiteColors.line,
-          width: 2.2,
-        ),
+        borderSide: const BorderSide(color: SaveBiteColors.line, width: 2.2),
       ),
       errorBorder: errorBorder,
       focusedErrorBorder: errorBorder,

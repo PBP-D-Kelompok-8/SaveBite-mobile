@@ -115,10 +115,12 @@ class _ResepKomunitasPageState extends State<ResepKomunitasPage> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('resep_add_fab'),
         onPressed: () => _openForm(),
-        icon: const Icon(Icons.add, color: SaveBiteColors.inkLight,),
-        label: const Text('Bagikan Resep', style: TextStyle(color: SaveBiteColors.inkLight),),
+        icon: const Icon(Icons.add, color: SaveBiteColors.inkLight),
+        label: const Text(
+          'Bagikan Resep',
+          style: TextStyle(color: SaveBiteColors.inkLight),
+        ),
         backgroundColor: SaveBiteColors.accentDarkGreen,
-
       ),
     );
   }
@@ -228,18 +230,15 @@ class _ResepKomunitasPageState extends State<ResepKomunitasPage> {
       final emptyMessage = provider.mineOnly
           ? 'Kamu belum membagikan resep apa pun.'
           : provider.query.isNotEmpty
-              ? 'Tidak ada resep yang cocok dengan "${provider.query}".'
-              : 'Belum ada resep komunitas. Jadilah yang pertama berbagi!';
+          ? 'Tidak ada resep yang cocok dengan "${provider.query}".'
+          : 'Belum ada resep komunitas. Jadilah yang pertama berbagi!';
       return RefreshIndicator(
         onRefresh: () => provider.loadRecipes(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(32),
           children: [
-            _MessageView(
-              icon: Icons.menu_book_rounded,
-              message: emptyMessage,
-            ),
+            _MessageView(icon: Icons.menu_book_rounded, message: emptyMessage),
           ],
         ),
       );
