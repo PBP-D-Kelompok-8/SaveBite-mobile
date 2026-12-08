@@ -12,6 +12,7 @@ import 'package:savebite_mobile/request_board/screens/request_board_page.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:savebite_mobile/widgets/left_drawer.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
 import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
@@ -94,9 +95,18 @@ class _MyHomePageState extends State<MyHomePage> {
 
     return Scaffold(
       backgroundColor: SaveBiteColors.paper,
+      appBar: AppBar(
+        title: SvgPicture.asset(
+          'assets/images/savebite_logo.svg',
+          width: 133.313,
+          height: 28.097,
+          fit: BoxFit.contain,
+          semanticsLabel: 'SaveBite Logo',
+        ),
+      ),
+      drawer: const LeftDrawer(),
       body: Column(
         children: [
-          const SaveBiteNavbar(activeRoute: 'home'),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
