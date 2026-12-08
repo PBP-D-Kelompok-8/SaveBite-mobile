@@ -119,8 +119,10 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 | Autentikasi | POST | `/api/v1/auth/token/` | Login, mengembalikan token |
 | Autentikasi | POST | `/api/v1/auth/register/` | Registrasi dan langsung login |
 | Autentikasi | GET | `/api/v1/auth/me/` | Profil pengguna aktif, validasi token | 
-| 1. Katalog Resep | GET / POST | `/api/bookmarks/` | Daftar dan tambah *bookmark* |
-| 1. Katalog Resep | PUT / DELETE | `/api/bookmarks/<id>/` | Ubah catatan dan hapus *bookmark* |
+| 1. Katalog Resep | GET | `/api/v1/katalog/recipes/` | Cari resep publik berdasarkan nama (`q`) dan/atau maks. 3 bahan sisa (`ingredients`) |
+| 1. Katalog Resep | GET | `/api/v1/katalog/recipes/<meal_id>/` | Detail resep (bahan, cara memasak, tag) serta status *bookmark* pengguna aktif |
+| 1. Katalog Resep | GET / POST | `/api/v1/katalog/bookmarks/` | Daftar *bookmark* milik pengguna aktif dan tambah *bookmark* (`{"meal_id": ...}`) |
+| 1. Katalog Resep | GET / PATCH / DELETE | `/api/v1/katalog/bookmarks/<bookmark_id>/` | Detail, ubah catatan pribadi (`{"note": ...}`), dan hapus *bookmark* (`204`) |
 | 2. Food Rescue Planner | GET / POST | `/api/rescue-plans/` | Daftar dan tambah *rescue plan* |
 | 2. Food Rescue Planner | PUT / DELETE | `/api/rescue-plans/<id>/` | Ubah dan hapus *rescue plan* |
 | 3. Resep Komunitas | GET / POST | `/api/community-recipes/` | Daftar dan tambah resep komunitas |
