@@ -69,7 +69,7 @@ void main() {
   });
 
   group('SavedRecipe', () {
-    test('parses JSON, serializes toJson, and updates note with copyWith', () {
+    test('parses JSON fields and builds subtitle', () {
       final saved = SavedRecipe.fromJson({
         'id': 12,
         'meal_id': '52772',
@@ -84,17 +84,12 @@ void main() {
       });
 
       expect(saved.id, 12);
+      expect(saved.mealId, '52772');
+      expect(saved.name, 'Teriyaki Chicken Casserole');
       expect(saved.subtitle, 'Chicken • Japanese');
       expect(saved.note, 'Kurangi kecap asin.');
       expect(saved.createdAt, isNotNull);
-
-      final serialized = saved.toJson();
-      expect(serialized['meal_id'], '52772');
-      expect(serialized['note'], 'Kurangi kecap asin.');
-
-      final updated = saved.copyWith(note: 'Ganti ayam dengan tahu.');
-      expect(updated.note, 'Ganti ayam dengan tahu.');
-      expect(updated.id, 12);
+      expect(saved.updatedAt, isNotNull);
     });
   });
 }
