@@ -93,7 +93,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SaveBiteColors.paper,
-      drawer: const LeftDrawer(showLoginAction: false),
+      drawer: const LeftDrawer(),
       appBar: AppBar(title: const SaveBiteLogo()),
       body: Column(
         children: [

@@ -12,9 +12,7 @@ import 'package:savebite_mobile/katalog/screens/katalog_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 class LeftDrawer extends StatelessWidget {
-  const LeftDrawer({super.key, this.showLoginAction = true});
-
-  final bool showLoginAction;
+  const LeftDrawer({super.key});
 
   SaveBiteSessionClient? _maybeWatchSession(BuildContext context) {
     try {
@@ -200,7 +198,7 @@ class LeftDrawer extends StatelessWidget {
           ),
 
           // Menu untuk Resep Komunitas
-          if (session != null && (isAuthenticated || showLoginAction)) ...[
+          if (session != null) ...[
             const Divider(),
             if (isAuthenticated)
               ListTile(
