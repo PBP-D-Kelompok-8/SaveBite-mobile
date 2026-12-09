@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:savebite_mobile/resep_komunitas/models/community_recipe.dart';
+import 'package:savebite_mobile/theme/savebite_theme.dart';
 
 class RecipeCard extends StatelessWidget {
   const RecipeCard({
@@ -22,7 +23,7 @@ class RecipeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: const Color(0xFFF5F5BD),
+      color: SaveBiteColors.inkLight,
       elevation: 2,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -55,7 +56,7 @@ class RecipeCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF263B1D),
+                      color: SaveBiteColors.inkDark,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -68,7 +69,10 @@ class RecipeCard extends StatelessWidget {
                           recipe.author,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       const Padding(
@@ -82,7 +86,10 @@ class RecipeCard extends StatelessWidget {
                           recipe.mainIngred,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -95,7 +102,7 @@ class RecipeCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF333333),
+                        color: Color.fromARGB(175, 54, 47, 34),
                       ),
                     ),
                   ),
@@ -114,8 +121,8 @@ class RecipeCard extends StatelessWidget {
                               style: TextStyle(fontSize: 11),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF263B1D),
-                              foregroundColor: Colors.white,
+                              backgroundColor: SaveBiteColors.accentDarkGreen,
+                              foregroundColor: SaveBiteColors.inkLight,
                               padding: EdgeInsets.zero,
                               elevation: 0,
                             ),
@@ -150,7 +157,7 @@ class RecipeCard extends StatelessWidget {
   Widget _buildImagePlaceholder() {
     return Container(
       width: double.infinity,
-      color: const Color(0xFFB71C1C),
+      color: SaveBiteColors.accentGreen,
       child: const Center(
         child: Icon(Icons.restaurant, color: Colors.white, size: 35),
       ),
@@ -171,7 +178,7 @@ class RecipeCard extends StatelessWidget {
         icon: Icon(icon, size: 14),
         padding: EdgeInsets.zero,
         style: IconButton.styleFrom(
-          backgroundColor: const Color(0xFF527B86),
+          backgroundColor: SaveBiteColors.accentBlue,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         ),
