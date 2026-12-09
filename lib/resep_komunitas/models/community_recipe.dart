@@ -1,5 +1,5 @@
 /// Model resep komunitas yang disinkronkan dengan `CommunityRecipeSerializer`
-/// di Django (`/api/v3/recipes/`).
+/// di Django (`/api/v1/recipes/`).
 class CommunityRecipe {
   const CommunityRecipe({
     this.id,

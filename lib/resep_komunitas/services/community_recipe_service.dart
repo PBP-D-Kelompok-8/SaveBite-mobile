@@ -25,17 +25,17 @@ class CommunityRecipeException implements Exception {
   String toString() => message;
 }
 
-/// Pemanggilan asinkron ke `/api/v3/recipes/` (Django REST Framework).
+/// Pemanggilan asinkron ke `/api/v1/recipes/` (Django REST Framework).
 class CommunityRecipeService {
   CommunityRecipeService({required this.sessionClient});
 
   final SaveBiteSessionClient sessionClient;
 
-  String get _collectionUrl => '${sessionClient.baseUrl}/api/v3/recipes/';
+  String get _collectionUrl => '${sessionClient.baseUrl}/api/v1/recipes/';
 
   Uri _detailUri(int id) => Uri.parse('$_collectionUrl$id/');
 
-  /// GET /api/v3/recipes/?q=...
+  /// GET /api/v1/recipes/?q=...
   Future<List<CommunityRecipe>> fetchRecipes({String? query}) async {
     final trimmed = query?.trim() ?? '';
     final uri = Uri.parse(_collectionUrl)
@@ -56,13 +56,13 @@ class CommunityRecipeService {
         .toList();
   }
 
-  /// GET /api/v3/recipes/id/
+  /// GET /api/v1/recipes/id/
   Future<CommunityRecipe> fetchRecipe(int id) async {
     final response = await _getPublic(_detailUri(id));
     return _parseRecipe(response);
   }
 
-  /// POST /api/v3/recipes/ (wajib login).
+  /// POST /api/v1/recipes/ (wajib login).
   Future<CommunityRecipe> createRecipe(CommunityRecipe recipe) async {
     final response = await _send(
       'POST',
@@ -73,7 +73,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// PUT /api/v3/recipes/id/ (hanya pemilik resep).
+  /// PUT /api/v1/recipes/id/ (hanya pemilik resep).
   Future<CommunityRecipe> updateRecipe(CommunityRecipe recipe) async {
     final id = recipe.id;
     if (id == null) {
@@ -84,7 +84,7 @@ class CommunityRecipeService {
     return _parseRecipe(response);
   }
 
-  /// DELETE /api/v3/recipes/id/ (hanya pemilik resep).
+  /// DELETE /api/v1/recipes/id/ (hanya pemilik resep).
   Future<void> deleteRecipe(int id) async {
     final response = await _send('DELETE', _detailUri(id));
     _ensureSuccess(response);
