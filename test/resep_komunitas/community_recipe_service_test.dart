@@ -56,7 +56,7 @@ void main() {
     test('mem-parse array JSON DRF dan mengirim header token', () async {
       final mock = MockClient((request) async {
         expect(request.method, 'GET');
-        expect(request.url.path, '/api/v3/recipes/');
+        expect(request.url.path, '/api/v1/recipes/');
         expect(request.url.queryParameters, isEmpty);
         expect(request.headers['Authorization'], 'Token tok-123');
         return http.Response(
@@ -145,10 +145,10 @@ void main() {
   });
 
   group('fetchRecipe', () {
-    test('memanggil GET /api/v3/recipes/<id>/', () async {
+    test('memanggil GET /api/v1/recipes/<id>/', () async {
       final mock = MockClient((request) async {
         expect(request.method, 'GET');
-        expect(request.url.path, '/api/v3/recipes/5/');
+        expect(request.url.path, '/api/v1/recipes/5/');
         return http.Response(jsonEncode(recipeJson(id: 5)), 200);
       });
       final service = CommunityRecipeService(sessionClient: buildSession(mock));
@@ -163,7 +163,7 @@ void main() {
     test('mengirim POST JSON dengan header Authorization', () async {
       final mock = MockClient((request) async {
         expect(request.method, 'POST');
-        expect(request.url.path, '/api/v3/recipes/');
+        expect(request.url.path, '/api/v1/recipes/');
         expect(request.headers['Authorization'], 'Token tok-123');
         expect(request.headers['Content-Type'], startsWith('application/json'));
         final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -217,10 +217,10 @@ void main() {
   });
 
   group('updateRecipe dan deleteRecipe', () {
-    test('updateRecipe memanggil PUT /api/v3/recipes/<id>/', () async {
+    test('updateRecipe memanggil PUT /api/v1/recipes/<id>/', () async {
       final mock = MockClient((request) async {
         expect(request.method, 'PUT');
-        expect(request.url.path, '/api/v3/recipes/5/');
+        expect(request.url.path, '/api/v1/recipes/5/');
         return http.Response(
           jsonEncode(recipeJson(id: 5, title: 'Judul Baru')),
           200,
@@ -255,7 +255,7 @@ void main() {
     test('deleteRecipe memanggil DELETE dan menerima 204', () async {
       final mock = MockClient((request) async {
         expect(request.method, 'DELETE');
-        expect(request.url.path, '/api/v3/recipes/5/');
+        expect(request.url.path, '/api/v1/recipes/5/');
         return http.Response('', 204);
       });
       final service = CommunityRecipeService(sessionClient: buildSession(mock));
