@@ -126,7 +126,7 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 | 2. Food Rescue Planner | GET / POST | `/api/rescue-plans/` | Daftar dan tambah *rescue plan* |
 | 2. Food Rescue Planner | PUT / DELETE | `/api/rescue-plans/<id>/` | Ubah dan hapus *rescue plan* |
 | 3. Resep Komunitas | GET / POST | `/api/v1/recipes/` | Daftar dan tambah resep komunitas |
-| 3. Resep Komunitas | PUT / DELETE | `/api/v1/recipes/<id>/` | Ubah dan hapus resep |
+| 3. Resep Komunitas | PUT / DELETE | `/api/v1/recipes/<int:pk>/` | Ubah dan hapus resep |
 | 4. Request Board | GET / POST | `/api/v1/requests/` | Daftar (filter `q`, `status`, `mine`, `sort`, pagination 20) dan tambah permintaan (dengan header `Idempotency-Key`) |
 | 4. Request Board | GET / DELETE | `/api/v1/requests/<id>/` | Detail permintaan (publik) dan hapus permintaan (khusus owner, `204`) |
 | 4. Request Board | GET / POST | `/api/v1/requests/<id>/offers/` | Daftar penawar (khusus owner, pagination 20) dan kirim penawaran bantuan (non-owner, body `{}`) |
