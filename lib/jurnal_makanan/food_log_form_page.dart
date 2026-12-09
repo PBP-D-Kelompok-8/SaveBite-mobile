@@ -111,7 +111,6 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(_isEdit ? 'Edit Catatan' : 'Tambah Catatan'),
       ),
       body: SingleChildScrollView(
