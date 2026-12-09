@@ -110,9 +110,7 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Catatan' : 'Tambah Catatan'),
-      ),
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Catatan' : 'Tambah Catatan')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
