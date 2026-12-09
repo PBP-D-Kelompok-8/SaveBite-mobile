@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/recipe.dart';
 import 'package:savebite_mobile/katalog/screens/recipe_detail_page.dart';
@@ -10,22 +11,19 @@ import 'package:savebite_mobile/widgets/left_drawer.dart';
 
 /// Halaman utama Modul 1: pencarian resep bahan sisa dan akses daftar bookmark.
 class KatalogPage extends StatefulWidget {
-  final KatalogApiService? apiService;
-  final SaveBiteSessionClient? sessionClient;
-
-  const KatalogPage({super.key, this.apiService, this.sessionClient});
+  const KatalogPage({super.key});
 
   @override
   State<KatalogPage> createState() => _KatalogPageState();
 }
 
 class _KatalogPageState extends State<KatalogPage> {
+  static final _whitespacePattern = RegExp(r'\s+');
+
   final _formKey = GlobalKey<FormState>();
   final _queryController = TextEditingController();
   final _ingredientsController = TextEditingController();
 
-  SaveBiteSessionClient? _ownedSessionClient;
-  late final SaveBiteSessionClient _sessionClient;
   late final KatalogApiService _apiService;
 
   List<RecipeSummary> _recipes = [];
@@ -37,40 +35,16 @@ class _KatalogPageState extends State<KatalogPage> {
   @override
   void initState() {
     super.initState();
-    _sessionClient = _resolveSessionClient();
-    _apiService =
-        widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
-    _sessionClient.addListener(_onSessionChanged);
-  }
-
-  SaveBiteSessionClient _resolveSessionClient() {
-    if (widget.sessionClient != null) {
-      return widget.sessionClient!;
-    }
-    if (widget.apiService != null) {
-      return widget.apiService!.sessionClient;
-    }
-    final globalSession = findGlobalSessionClient(context);
-    if (globalSession != null) {
-      return globalSession;
-    }
-    _ownedSessionClient = SaveBiteSessionClient();
-    return _ownedSessionClient!;
+    _apiService = KatalogApiService(
+      sessionClient: context.read<SaveBiteSessionClient>(),
+    );
   }
 
   @override
   void dispose() {
-    _sessionClient.removeListener(_onSessionChanged);
-    _ownedSessionClient?.dispose();
     _queryController.dispose();
     _ingredientsController.dispose();
     super.dispose();
-  }
-
-  void _onSessionChanged() {
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   String? _validateQuery(String? value) {
@@ -91,7 +65,10 @@ class _KatalogPageState extends State<KatalogPage> {
 
     final uniqueIngredients = <String>[];
     for (final part in value.split(',')) {
-      final cleaned = part.trim().toLowerCase();
+      final cleaned = part.trim().toLowerCase().replaceAll(
+        _whitespacePattern,
+        ' ',
+      );
       if (cleaned.isNotEmpty && !uniqueIngredients.contains(cleaned)) {
         uniqueIngredients.add(cleaned);
       }
@@ -104,6 +81,11 @@ class _KatalogPageState extends State<KatalogPage> {
   }
 
   Future<void> _runSearch() async {
+    if (_isLoading) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -113,7 +95,7 @@ class _KatalogPageState extends State<KatalogPage> {
 
     if (query.isEmpty && ingredients.isEmpty) {
       setState(() {
-        _hasSearched = true;
+        _hasSearched = false;
         _recipes = [];
         _errorMessage = null;
       });
@@ -181,41 +163,29 @@ class _KatalogPageState extends State<KatalogPage> {
     _runSearch();
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _openSavedRecipes() async {
-    if (!_sessionClient.isAuthenticated) {
-      final loggedIn = await openGlobalLoginPage(context, _sessionClient);
-      if (!mounted || !loggedIn) return;
-    }
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => SavedRecipesPage(
-          apiService: _apiService,
-          sessionClient: _sessionClient,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => const SavedRecipesPage()),
     );
   }
 
-  Future<void> _handleAuthAction() async {
-    if (_sessionClient.isAuthenticated) {
-      await _sessionClient.logout();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kamu telah keluar dari akun.')),
-      );
+  Future<void> _saveRecipe(RecipeSummary recipe) async {
+    if (_savingMealId != null) {
       return;
     }
 
-    await openGlobalLoginPage(context, _sessionClient);
-  }
-
-  Future<void> _saveRecipe(RecipeSummary recipe) async {
-    if (!_sessionClient.isAuthenticated) {
-      final loggedIn = await openGlobalLoginPage(context, _sessionClient);
-      if (!mounted || !loggedIn) return;
-    }
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
 
     setState(() {
       _savingMealId = recipe.mealId;
@@ -227,35 +197,23 @@ class _KatalogPageState extends State<KatalogPage> {
       setState(() {
         _savingMealId = null;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Resep "${recipe.name}" disimpan ke daftar.')),
-        );
+      _showMessage('Resep "${recipe.name}" disimpan ke daftar.');
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
         _savingMealId = null;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              error.isUnauthorized
-                  ? 'Sesi login berakhir. Silakan masuk kembali.'
-                  : error.message,
-            ),
-          ),
-        );
+      _showMessage(
+        error.isUnauthorized
+            ? 'Sesi login berakhir. Silakan masuk kembali.'
+            : error.message,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _savingMealId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan resep. Coba lagi.')),
-      );
+      _showMessage('Gagal menyimpan resep. Coba lagi.');
     }
   }
 
@@ -263,12 +221,8 @@ class _KatalogPageState extends State<KatalogPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RecipeDetailPage(
-          mealId: recipe.mealId,
-          initialName: recipe.name,
-          apiService: _apiService,
-          sessionClient: _sessionClient,
-        ),
+        builder: (_) =>
+            RecipeDetailPage(mealId: recipe.mealId, initialName: recipe.name),
       ),
     );
   }
@@ -277,21 +231,15 @@ class _KatalogPageState extends State<KatalogPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Katalog Resep Bahan Sisa'),
+        title: const Text(
+          'Katalog Resep',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             tooltip: 'Resep Tersimpan',
             icon: const Icon(Icons.bookmarks_outlined),
             onPressed: _openSavedRecipes,
-          ),
-          IconButton(
-            tooltip: _sessionClient.isAuthenticated ? 'Keluar' : 'Masuk',
-            icon: Icon(
-              _sessionClient.isAuthenticated
-                  ? Icons.logout_rounded
-                  : Icons.login_rounded,
-            ),
-            onPressed: _handleAuthAction,
           ),
         ],
       ),
@@ -340,21 +288,6 @@ class _KatalogPageState extends State<KatalogPage> {
             color: colorScheme.onSurfaceVariant,
           ),
         ),
-        if (_sessionClient.isAuthenticated) ...[
-          const SizedBox(height: 10),
-          Chip(
-            avatar: Icon(
-              Icons.person_outline_rounded,
-              size: 18,
-              color: colorScheme.primary,
-            ),
-            label: Text(
-              (_sessionClient.currentUsername ?? '').isNotEmpty
-                  ? 'Masuk sebagai ${_sessionClient.currentUsername}'
-                  : 'Sudah masuk',
-            ),
-          ),
-        ],
       ],
     );
   }

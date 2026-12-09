@@ -168,8 +168,9 @@ void main() {
       expect(session.currentUserId, 12);
     });
 
-    testWidgets('shows per-field backend errors on 400 response',
-        (tester) async {
+    testWidgets('shows per-field backend errors on 400 response', (
+      tester,
+    ) async {
       final session = SaveBiteSessionClient(
         baseUrl: 'https://example.test',
         httpClient: MockClient((_) async {
@@ -209,102 +210,104 @@ void main() {
 
   group('LeftDrawer auth integration', () {
     testWidgets(
-        'displays Mode Tamu & login tile when unauthenticated, then switches on login and logout',
-        (tester) async {
-      final session = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: MockClient((_) async => http.Response('', 200)),
-      );
-      final scaffoldKey = GlobalKey<ScaffoldState>();
+      'displays Mode Tamu & login tile when unauthenticated, then switches on login and logout',
+      (tester) async {
+        final session = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient((_) async => http.Response('', 200)),
+        );
+        final scaffoldKey = GlobalKey<ScaffoldState>();
 
-      await tester.pumpWidget(
-        wrapWithSession(
-          session,
-          Scaffold(
-            key: scaffoldKey,
-            appBar: AppBar(title: const Text('Home')),
-            drawer: const LeftDrawer(),
-            body: const SizedBox.shrink(),
+        await tester.pumpWidget(
+          wrapWithSession(
+            session,
+            Scaffold(
+              key: scaffoldKey,
+              appBar: AppBar(title: const Text('Home')),
+              drawer: const LeftDrawer(),
+              body: const SizedBox.shrink(),
+            ),
           ),
-        ),
-      );
+        );
 
-      scaffoldKey.currentState!.openDrawer();
-      await tester.pumpAndSettle();
+        scaffoldKey.currentState!.openDrawer();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Mode Tamu'), findsOneWidget);
-      expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
-      expect(find.byKey(const Key('drawer_logout_tile')), findsNothing);
+        expect(find.text('Mode Tamu'), findsOneWidget);
+        expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
+        expect(find.byKey(const Key('drawer_logout_tile')), findsNothing);
 
-      session.setSession(token: 'abc', userId: 1, username: 'reshandy');
-      await tester.pumpAndSettle();
+        session.setSession(token: 'abc', userId: 1, username: 'reshandy');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Halo, reshandy'), findsOneWidget);
-      expect(find.byKey(const Key('drawer_logout_tile')), findsOneWidget);
-      expect(find.byKey(const Key('drawer_login_tile')), findsNothing);
+        expect(find.text('Halo, reshandy'), findsOneWidget);
+        expect(find.byKey(const Key('drawer_logout_tile')), findsOneWidget);
+        expect(find.byKey(const Key('drawer_login_tile')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('drawer_logout_tile')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('drawer_logout_tile')));
+        await tester.pumpAndSettle();
 
-      expect(session.isAuthenticated, isFalse);
+        expect(session.isAuthenticated, isFalse);
 
-      scaffoldKey.currentState!.openDrawer();
-      await tester.pumpAndSettle();
+        scaffoldKey.currentState!.openDrawer();
+        await tester.pumpAndSettle();
 
-      expect(find.text('Mode Tamu'), findsOneWidget);
-      expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
-    });
+        expect(find.text('Mode Tamu'), findsOneWidget);
+        expect(find.byKey(const Key('drawer_login_tile')), findsOneWidget);
+      },
+    );
   });
 
   group('SaveBiteNavbar dropdown auth integration', () {
     testWidgets(
-        'expands dropdown showing module links and switches Login/Daftar to Keluar',
-        (tester) async {
-      final session = SaveBiteSessionClient(
-        baseUrl: 'https://example.test',
-        httpClient: MockClient((_) async => http.Response('', 200)),
-      );
+      'expands dropdown showing module links and switches Login/Daftar to Keluar',
+      (tester) async {
+        final session = SaveBiteSessionClient(
+          baseUrl: 'https://example.test',
+          httpClient: MockClient((_) async => http.Response('', 200)),
+        );
 
-      await tester.pumpWidget(
-        wrapWithSession(
-          session,
-          const Scaffold(
-            body: Column(
-              children: [
-                SaveBiteNavbar(activeRoute: 'home'),
-                Spacer(),
-              ],
+        await tester.pumpWidget(
+          wrapWithSession(
+            session,
+            const Scaffold(
+              body: Column(
+                children: [
+                  SaveBiteNavbar(activeRoute: 'home'),
+                  Spacer(),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Expand navbar dropdown
-      await tester.tap(find.byKey(const Key('navbar_menu_toggle')));
-      await tester.pumpAndSettle();
+        // Expand navbar dropdown
+        await tester.tap(find.byKey(const Key('navbar_menu_toggle')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Planner'), findsOneWidget);
-      expect(find.text('Resep'), findsOneWidget);
-      expect(find.text('Komunitas'), findsOneWidget);
-      expect(find.text('Request'), findsOneWidget);
-      expect(find.text('Jurnal'), findsOneWidget);
-      expect(find.byKey(const Key('navbar_login_button')), findsOneWidget);
-      expect(find.byKey(const Key('navbar_register_button')), findsOneWidget);
-      expect(find.byKey(const Key('navbar_logout_button')), findsNothing);
+        expect(find.text('Planner'), findsOneWidget);
+        expect(find.text('Resep'), findsOneWidget);
+        expect(find.text('Komunitas'), findsOneWidget);
+        expect(find.text('Request'), findsOneWidget);
+        expect(find.text('Jurnal'), findsOneWidget);
+        expect(find.byKey(const Key('navbar_login_button')), findsOneWidget);
+        expect(find.byKey(const Key('navbar_register_button')), findsOneWidget);
+        expect(find.byKey(const Key('navbar_logout_button')), findsNothing);
 
-      // Simulate login
-      session.setSession(token: 'tok', userId: 7, username: 'reshandy');
-      await tester.pumpAndSettle();
+        // Simulate login
+        session.setSession(token: 'tok', userId: 7, username: 'reshandy');
+        await tester.pumpAndSettle();
 
-      expect(find.text('Halo, reshandy'), findsOneWidget);
-      expect(find.byKey(const Key('navbar_logout_button')), findsOneWidget);
-      expect(find.byKey(const Key('navbar_login_button')), findsNothing);
+        expect(find.text('Halo, reshandy'), findsOneWidget);
+        expect(find.byKey(const Key('navbar_logout_button')), findsOneWidget);
+        expect(find.byKey(const Key('navbar_login_button')), findsNothing);
 
-      // Tap logout
-      await tester.tap(find.byKey(const Key('navbar_logout_button')));
-      await tester.pumpAndSettle();
+        // Tap logout
+        await tester.tap(find.byKey(const Key('navbar_logout_button')));
+        await tester.pumpAndSettle();
 
-      expect(session.isAuthenticated, isFalse);
-    });
+        expect(session.isAuthenticated, isFalse);
+      },
+    );
   });
 }

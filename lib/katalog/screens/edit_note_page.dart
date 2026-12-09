@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/saved_recipe.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
@@ -7,15 +8,8 @@ import 'package:savebite_mobile/katalog/widgets/katalog_auth_helper.dart';
 /// Halaman untuk mengubah catatan pribadi pada resep yang sudah disimpan.
 class EditNotePage extends StatefulWidget {
   final SavedRecipe recipe;
-  final KatalogApiService? apiService;
-  final SaveBiteSessionClient? sessionClient;
 
-  const EditNotePage({
-    super.key,
-    required this.recipe,
-    this.apiService,
-    this.sessionClient,
-  });
+  const EditNotePage({super.key, required this.recipe});
 
   @override
   State<EditNotePage> createState() => _EditNotePageState();
@@ -23,7 +17,6 @@ class EditNotePage extends StatefulWidget {
 
 class _EditNotePageState extends State<EditNotePage> {
   final _formKey = GlobalKey<FormState>();
-  SaveBiteSessionClient? _ownedSessionClient;
   late final TextEditingController _noteController;
   late final KatalogApiService _apiService;
 
@@ -33,34 +26,34 @@ class _EditNotePageState extends State<EditNotePage> {
   void initState() {
     super.initState();
     _noteController = TextEditingController(text: widget.recipe.note);
-    _apiService =
-        widget.apiService ??
-        KatalogApiService(sessionClient: _resolveSessionClient());
-  }
-
-  SaveBiteSessionClient _resolveSessionClient() {
-    if (widget.sessionClient != null) {
-      return widget.sessionClient!;
-    }
-    final globalSession = findGlobalSessionClient(context);
-    if (globalSession != null) {
-      return globalSession;
-    }
-    _ownedSessionClient = SaveBiteSessionClient();
-    return _ownedSessionClient!;
+    _apiService = KatalogApiService(
+      sessionClient: context.read<SaveBiteSessionClient>(),
+    );
   }
 
   @override
   void dispose() {
-    _ownedSessionClient?.dispose();
     _noteController.dispose();
     super.dispose();
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _saveNote() async {
+    if (_isSaving) {
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) {
       return;
     }
+
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
 
     setState(() {
       _isSaving = true;
@@ -78,25 +71,17 @@ class _EditNotePageState extends State<EditNotePage> {
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isUnauthorized
-                ? 'Sesi login berakhir. Silakan masuk kembali.'
-                : error.message,
-          ),
-        ),
+      _showMessage(
+        error.isUnauthorized
+            ? 'Sesi login berakhir. Silakan masuk kembali.'
+            : error.message,
       );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal menyimpan catatan. Coba lagi nanti.'),
-        ),
-      );
+      _showMessage('Gagal menyimpan catatan. Coba lagi nanti.');
     }
   }
 
@@ -106,7 +91,12 @@ class _EditNotePageState extends State<EditNotePage> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Catatan Resep')),
+      appBar: AppBar(
+        title: const Text(
+          'Edit Catatan Resep',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Card(

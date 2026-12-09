@@ -1,3 +1,5 @@
+import 'package:savebite_mobile/katalog/models/recipe.dart';
+
 /// Resep yang disimpan (bookmark) beserta catatan pribadi pengguna.
 class SavedRecipe {
   final int id;
@@ -39,44 +41,6 @@ class SavedRecipe {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'meal_id': mealId,
-      'name': name,
-      'thumbnail': thumbnail,
-      'category': category,
-      'area': area,
-      'note': note,
-      if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
-      if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
-    };
-  }
-
   /// Gabungan kategori dan asal masakan untuk ditampilkan di bawah judul.
-  String get subtitle {
-    final parts = <String>[];
-    if (category.isNotEmpty) {
-      parts.add(category);
-    }
-    if (area.isNotEmpty) {
-      parts.add(area);
-    }
-    return parts.join(' • ');
-  }
-
-  /// Membuat salinan dengan catatan atau waktu pembaruan terbaru.
-  SavedRecipe copyWith({String? note, DateTime? updatedAt}) {
-    return SavedRecipe(
-      id: id,
-      mealId: mealId,
-      name: name,
-      thumbnail: thumbnail,
-      category: category,
-      area: area,
-      note: note ?? this.note,
-      createdAt: createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
+  String get subtitle => buildRecipeSubtitle(category, area);
 }

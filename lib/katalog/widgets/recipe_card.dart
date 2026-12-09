@@ -35,7 +35,12 @@ class RecipeThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmedUrl = url.trim();
-    if (!trimmedUrl.startsWith('http')) {
+    final uri = Uri.tryParse(trimmedUrl);
+    final isValidHttpUrl =
+        uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+    if (!isValidHttpUrl) {
       return _buildPlaceholder(context);
     }
 
@@ -46,7 +51,8 @@ class RecipeThumbnail extends StatelessWidget {
         width: double.infinity,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPlaceholder(context),
+        errorBuilder: (context, error, stackTrace) =>
+            _buildPlaceholder(context),
       ),
     );
   }

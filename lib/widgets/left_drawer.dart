@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/screens/login_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
@@ -42,19 +43,19 @@ class LeftDrawer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Text(
-                  'SaveBite',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: SaveBiteColors.inkLight,
-                        fontWeight: FontWeight.bold,
-                      ),
+                SvgPicture.asset(
+                  'assets/images/savebite_logo.svg',
+                  width: 133.313,
+                  height: 28.097,
+                  fit: BoxFit.contain,
+                  semanticsLabel: 'SaveBite Logo',
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Food Waste Management',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
-                      ),
+                    color: SaveBiteColors.inkLight.withValues(alpha: 0.9),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -74,7 +75,8 @@ class LeftDrawer extends StatelessWidget {
                         statusLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
                               color: SaveBiteColors.inkLight,
                               fontWeight: FontWeight.w600,
                             ),
@@ -86,8 +88,14 @@ class LeftDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.home_rounded),
-            title: const Text('Beranda'),
+            leading: const Icon(
+              Icons.home_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Beranda',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -98,9 +106,34 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
+
           ListTile(
-            leading: const Icon(Icons.restaurant_rounded),
-            title: const Text('Katalog Resep Bahan Sisa'),
+            leading: const Icon(
+              Icons.restaurant_menu_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Food Rescue Planner',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const FoodRescuePlanPage()),
+              );
+            },
+          ),
+
+          ListTile(
+            leading: const Icon(
+              Icons.restaurant_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Katalog Resep Bahan Sisa',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -109,46 +142,16 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.forum_rounded),
-            title: const Text('Request Board'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const RequestBoardPage()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.analytics_rounded),
-            title: const Text('Jurnal Jejak Makanan'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const JurnalPage()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.restaurant_menu_rounded),
-            title: const Text('Food Rescue Planner'),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const FoodRescuePlanPage(),
-                ),
-              );
-            },
-          ),
 
-          // Menu untuk Resep Komunitas
           ListTile(
-            leading: const Icon(Icons.menu_book_rounded),
-            title: const Text('Resep Komunitas'),
+            leading: const Icon(
+              Icons.menu_book_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Resep Komunitas',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushReplacement(
@@ -157,13 +160,57 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
+
+          ListTile(
+            leading: const Icon(
+              Icons.forum_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Request Board',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const RequestBoardPage()),
+              );
+            },
+          ),
+
+          ListTile(
+            leading: const Icon(
+              Icons.analytics_rounded,
+              color: SaveBiteColors.inkDark,
+            ),
+            title: const Text(
+              'Jurnal Jejak Makanan',
+              style: TextStyle(color: SaveBiteColors.inkDark),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const JurnalPage()),
+              );
+            },
+          ),
+
+          // Menu untuk Resep Komunitas
           if (session != null) ...[
             const Divider(),
             if (isAuthenticated)
               ListTile(
                 key: const Key('drawer_logout_tile'),
-                leading: const Icon(Icons.logout_rounded),
-                title: const Text('Keluar'),
+                leading: const Icon(
+                  Icons.logout_rounded,
+                  color: SaveBiteColors.inkDark,
+                ),
+                title: const Text(
+                  'Keluar',
+                  style: TextStyle(color: SaveBiteColors.inkDark),
+                ),
                 onTap: () async {
                   final messenger = ScaffoldMessenger.maybeOf(context);
                   Navigator.pop(context);
@@ -176,8 +223,14 @@ class LeftDrawer extends StatelessWidget {
             else
               ListTile(
                 key: const Key('drawer_login_tile'),
-                leading: const Icon(Icons.login_rounded),
-                title: const Text('Masuk / Daftar'),
+                leading: const Icon(
+                  Icons.login_rounded,
+                  color: SaveBiteColors.inkDark,
+                ),
+                title: const Text(
+                  'Masuk / Daftar',
+                  style: TextStyle(color: SaveBiteColors.inkDark),
+                ),
                 onTap: () {
                   final navigator = Navigator.of(context);
                   navigator.pop();
@@ -187,7 +240,6 @@ class LeftDrawer extends StatelessWidget {
                 },
               ),
           ],
-
         ],
       ),
     );

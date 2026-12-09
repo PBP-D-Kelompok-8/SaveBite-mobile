@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/recipe.dart';
 import 'package:savebite_mobile/katalog/services/katalog_api_service.dart';
@@ -9,88 +10,41 @@ import 'package:savebite_mobile/katalog/widgets/recipe_card.dart';
 class RecipeDetailPage extends StatefulWidget {
   final String mealId;
   final String? initialName;
-  final KatalogApiService? apiService;
-  final SaveBiteSessionClient? sessionClient;
 
-  const RecipeDetailPage({
-    super.key,
-    required this.mealId,
-    this.initialName,
-    this.apiService,
-    this.sessionClient,
-  });
+  const RecipeDetailPage({super.key, required this.mealId, this.initialName});
 
   @override
   State<RecipeDetailPage> createState() => _RecipeDetailPageState();
 }
 
 class _RecipeDetailPageState extends State<RecipeDetailPage> {
-  SaveBiteSessionClient? _ownedSessionClient;
-  late final SaveBiteSessionClient _sessionClient;
   late final KatalogApiService _apiService;
 
   RecipeDetail? _detail;
-  bool _isLoading = true;
+  bool _isLoading = false;
   bool _isUpdatingBookmark = false;
-  bool _wasAuthenticated = false;
-  bool _isLoginForSave = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _sessionClient = _resolveSessionClient();
-    _wasAuthenticated = _sessionClient.isAuthenticated;
-    _apiService =
-        widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
-    _sessionClient.addListener(_onSessionChanged);
+    _apiService = KatalogApiService(
+      sessionClient: context.read<SaveBiteSessionClient>(),
+    );
     _loadDetail();
   }
 
-  SaveBiteSessionClient _resolveSessionClient() {
-    if (widget.sessionClient != null) {
-      return widget.sessionClient!;
-    }
-    if (widget.apiService != null) {
-      return widget.apiService!.sessionClient;
-    }
-    final globalSession = findGlobalSessionClient(context);
-    if (globalSession != null) {
-      return globalSession;
-    }
-    _ownedSessionClient = SaveBiteSessionClient();
-    return _ownedSessionClient!;
-  }
-
-  @override
-  void dispose() {
-    _sessionClient.removeListener(_onSessionChanged);
-    _ownedSessionClient?.dispose();
-    super.dispose();
-  }
-
-  void _onSessionChanged() {
-    if (!mounted) return;
-    final isAuthenticated = _sessionClient.isAuthenticated;
-    if (_wasAuthenticated && !isAuthenticated) {
-      _wasAuthenticated = false;
-      setState(() {
-        _detail = _detail?.copyWith(isSaved: false, clearBookmarkId: true);
-      });
-      return;
-    }
-    if (!_wasAuthenticated && isAuthenticated) {
-      _wasAuthenticated = true;
-      setState(() {});
-      if (!_isLoginForSave && !_isLoading && !_isUpdatingBookmark) {
-        _loadDetail();
-      }
-      return;
-    }
-    setState(() {});
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _loadDetail() async {
+    if (_isLoading) {
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -119,16 +73,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   }
 
   Future<void> _saveRecipe(RecipeDetail detail) async {
-    if (!_sessionClient.isAuthenticated) {
-      _isLoginForSave = true;
-      final bool loggedIn;
-      try {
-        loggedIn = await openGlobalLoginPage(context, _sessionClient);
-      } finally {
-        _isLoginForSave = false;
-      }
-      if (!mounted || !loggedIn) return;
+    if (_isUpdatingBookmark) {
+      return;
     }
+
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
 
     setState(() {
       _isUpdatingBookmark = true;
@@ -138,42 +88,40 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       final saved = await _apiService.saveBookmark(detail.mealId);
       if (!mounted) return;
       setState(() {
-        _detail = detail.copyWith(isSaved: true, bookmarkId: saved.id);
+        _detail = (_detail ?? detail).copyWith(
+          isSaved: true,
+          bookmarkId: saved.id,
+        );
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Resep disimpan ke daftar bookmark.')),
-        );
+      _showMessage('Resep disimpan ke daftar bookmark.');
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
+        if (error.isUnauthorized) {
+          _detail = _detail?.copyWith(isSaved: false, clearBookmarkId: true);
+        }
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              error.isUnauthorized
-                  ? 'Sesi login berakhir. Silakan masuk kembali.'
-                  : error.message,
-            ),
-          ),
-        );
+      _showMessage(
+        error.isUnauthorized
+            ? 'Sesi login berakhir. Silakan masuk kembali.'
+            : error.message,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan resep. Coba lagi.')),
-      );
+      _showMessage('Gagal menyimpan resep. Coba lagi.');
     }
   }
 
   Future<void> _removeBookmark(RecipeDetail detail) async {
+    if (_isUpdatingBookmark) {
+      return;
+    }
+
     final bookmarkId = detail.bookmarkId;
     if (bookmarkId == null) return;
 
@@ -197,7 +145,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted) {
+      return;
+    }
 
     setState(() {
       _isUpdatingBookmark = true;
@@ -207,51 +157,64 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       await _apiService.deleteBookmark(bookmarkId);
       if (!mounted) return;
       setState(() {
-        _detail = detail.copyWith(isSaved: false, clearBookmarkId: true);
+        _detail = (_detail ?? detail).copyWith(
+          isSaved: false,
+          clearBookmarkId: true,
+        );
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resep dihapus dari daftar bookmark.')),
-      );
+      _showMessage('Resep dihapus dari daftar bookmark.');
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
+        if (error.isUnauthorized) {
+          _detail = _detail?.copyWith(isSaved: false, clearBookmarkId: true);
+        }
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isUnauthorized
-                ? 'Sesi login berakhir. Silakan masuk kembali.'
-                : error.message,
-          ),
-        ),
+      _showMessage(
+        error.isUnauthorized
+            ? 'Sesi login berakhir. Silakan masuk kembali.'
+            : error.message,
       );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _isUpdatingBookmark = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus bookmark. Coba lagi.')),
-      );
+      _showMessage('Gagal menghapus bookmark. Coba lagi.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final titleText = _detail?.name ?? widget.initialName ?? 'Detail Resep';
+    final isAuthenticated = context
+        .watch<SaveBiteSessionClient>()
+        .isAuthenticated;
+    final initialName = widget.initialName?.trim();
+    final titleText =
+        _detail?.name ??
+        (initialName != null && initialName.isNotEmpty
+            ? initialName
+            : 'Detail Resep');
 
     return Scaffold(
-      appBar: AppBar(title: Text(titleText)),
+      appBar: AppBar(
+        title: Text(
+          titleText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: _loadDetail,
-        child: _buildBody(context),
+        child: _buildBody(context, isAuthenticated),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, bool isAuthenticated) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -322,7 +285,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           ),
         ],
         const SizedBox(height: 14),
-        _buildBookmarkSection(context, detail),
+        _buildBookmarkSection(context, detail, isAuthenticated),
         const SizedBox(height: 22),
         Text(
           'Bahan',
@@ -351,13 +314,18 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Text(
-                          ingredient.measure,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                        if (ingredient.measure.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              ingredient.measure,
+                              textAlign: TextAlign.end,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   );
@@ -406,10 +374,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     );
   }
 
-  Widget _buildBookmarkSection(BuildContext context, RecipeDetail detail) {
+  Widget _buildBookmarkSection(
+    BuildContext context,
+    RecipeDetail detail,
+    bool isAuthenticated,
+  ) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isSaved = isAuthenticated && detail.isSaved;
 
-    if (!detail.isSaved) {
+    if (!isSaved) {
       return Align(
         alignment: Alignment.centerLeft,
         child: FilledButton.icon(
@@ -439,21 +412,24 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           ),
           label: const Text('Tersimpan'),
         ),
-        OutlinedButton.icon(
-          onPressed: _isUpdatingBookmark ? null : () => _removeBookmark(detail),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colorScheme.error,
-            side: BorderSide(color: colorScheme.error),
+        if (detail.bookmarkId != null)
+          OutlinedButton.icon(
+            onPressed: _isUpdatingBookmark
+                ? null
+                : () => _removeBookmark(detail),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colorScheme.error,
+              side: BorderSide(color: colorScheme.error),
+            ),
+            icon: _isUpdatingBookmark
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.delete_outline_rounded, size: 18),
+            label: const Text('Hapus dari daftar'),
           ),
-          icon: _isUpdatingBookmark
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.delete_outline_rounded, size: 18),
-          label: const Text('Hapus dari daftar'),
-        ),
       ],
     );
   }

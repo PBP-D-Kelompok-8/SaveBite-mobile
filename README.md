@@ -5,7 +5,7 @@ Aplikasi mobile (Flutter) penanggulangan pemborosan makanan (*food waste*) yang 
 ## 🔗 Tautan Penting
 
 - **Desain UI/UX (Figma, view-only):** [Desain UI seluruh modul dan design system](https://www.figma.com/design/Qz00q3qJVwqCvgUgkwAJ8A/Design-System)
-- **Tautan Rilis APK:** [Belum ada]
+- **Tautan Rilis APK:** [Unduh SaveBite APK Terbaru (GitHub Releases)](https://github.com/PBP-D-Kelompok-8/SaveBite-mobile/releases/latest)
 - **Deployment situs web (PWS):** [reshandy-taftazani-savebite.pws.cs.ui.ac.id](https://reshandy-taftazani-savebite.pws.cs.ui.ac.id)
 
 ## 👥 Anggota Kelompok & Pembagian Modul
@@ -119,12 +119,14 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 | Autentikasi | POST | `/api/v1/auth/token/` | Login, mengembalikan token |
 | Autentikasi | POST | `/api/v1/auth/register/` | Registrasi dan langsung login |
 | Autentikasi | GET | `/api/v1/auth/me/` | Profil pengguna aktif, validasi token | 
-| 1. Katalog Resep | GET / POST | `/api/bookmarks/` | Daftar dan tambah *bookmark* |
-| 1. Katalog Resep | PUT / DELETE | `/api/bookmarks/<id>/` | Ubah catatan dan hapus *bookmark* |
+| 1. Katalog Resep | GET | `/api/v1/katalog/recipes/` | Cari resep publik berdasarkan nama (`q`) dan/atau maks. 3 bahan sisa (`ingredients`) |
+| 1. Katalog Resep | GET | `/api/v1/katalog/recipes/<meal_id>/` | Detail resep (bahan, cara memasak, tag) serta status *bookmark* pengguna aktif |
+| 1. Katalog Resep | GET / POST | `/api/v1/katalog/bookmarks/` | Daftar *bookmark* milik pengguna aktif dan tambah *bookmark* (`{"meal_id": ...}`) |
+| 1. Katalog Resep | GET / PATCH / DELETE | `/api/v1/katalog/bookmarks/<bookmark_id>/` | Detail, ubah catatan pribadi (`{"note": ...}`), dan hapus *bookmark* (`204`) |
 | 2. Food Rescue Planner | GET / POST | `/api/v1/rescue-plans/` | Daftar dan tambah *rescue plan* |
 | 2. Food Rescue Planner | GET / PATCH / DELETE | `/api/v1/rescue-plans/<id>/` | Detail, ubah, dan hapus *rescue plan* |
-| 3. Resep Komunitas | GET / POST | `/api/community-recipes/` | Daftar dan tambah resep komunitas |
-| 3. Resep Komunitas | PUT / DELETE | `/api/community-recipes/<id>/` | Ubah dan hapus resep |
+| 3. Resep Komunitas | GET / POST | `/api/v1/recipes/` | Daftar resep dan tambah resep (wajib login) |
+| 3. Resep Komunitas | GET / PUT / PATCH / DELETE | `/api/v1/recipes/<id>/` | Detail (publik), ubah dan hapus resep (khusus penulis) |
 | 4. Request Board | GET / POST | `/api/v1/requests/` | Daftar (filter `q`, `status`, `mine`, `sort`, pagination 20) dan tambah permintaan (dengan header `Idempotency-Key`) |
 | 4. Request Board | GET / DELETE | `/api/v1/requests/<id>/` | Detail permintaan (publik) dan hapus permintaan (khusus owner, `204`) |
 | 4. Request Board | GET / POST | `/api/v1/requests/<id>/offers/` | Daftar penawar (khusus owner, pagination 20) dan kirim penawaran bantuan (non-owner, body `{}`) |
@@ -141,3 +143,26 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 2. **Web service (Django REST Framework):** Situs web Django menyediakan endpoint API menggunakan **Django REST Framework** (*serializer* dan *view/viewset*) untuk mengonversi data dari database menjadi format **JSON** serta memproses permintaan autentikasi dan manipulasi data.
 3. **Komunikasi asinkron di Flutter:** Aplikasi Flutter mengirim permintaan HTTP secara asinkron (package http) ke endpoint API Django untuk mengambil, menambah, mengubah, maupun menghapus data. Autentikasi memakai token (Authorization: Token <token>) yang diperoleh saat login, dikelola oleh SaveBiteSessionClient dan disimpan dengan shared_preferences, lalu dikirim otomatis pada setiap permintaan.
 4. **Penyajian UI:** Respons JSON yang diterima Flutter di-*parsing* ke dalam model Dart dan ditampilkan secara dinamis pada halaman masing-masing modul. Perubahan data di situs web akan terlihat di aplikasi, begitu pula sebaliknya.
+
+## 🤖 AI Disclosure
+### 3. Modul Resep Komunitas - Silvia Lalita Damayanti (2506621863)
+Saya menggunakan **Claude AI** sebagai alat bantu selama pengembangan modul Resep Komunitas pada aplikasi mobile SaveBite, terutama untuk memahami konsep Flutter, penyusunan struktur kode, mulai dari integrasi dengan Django REST Framework, proses pengambilan dan pengiriman data melalui API, logika autentikasi, menyusun widget sesuai UI aplikasi yang telah disepakati, hingga solusi perbaikan kode yang error. Strategi yang saya lakukan yaitu memberikan potongan kode, pesan error, dan konteks implementasi yang sedang dikerjakan, kemudian mengajukan pertanyaan mengenai konsep, penyebab masalah, dan alternatif perbaikan. Saya juga menggunakan AI untuk meninjau kesesuaian implementasi dengan checklist dan rubrik tugas, serta mengidentifikasi kemungkinan error yang belum terdeteksi oleh `flutter analyze`. Saran dari AI tidak selalu langsung sesuai dengan proyek saya. Oleh karena itu, seluruh saran yang diberikan tetap saya tinjau, serta saya sesuaikan kembali dengan kebutuhan proyek.
+
+- [Claude AI - Membangun Aplikasi Menggunakan Flutter](https://claude.ai/share/fc4b9436-ab12-460a-afd2-357a43ab84cf)
+
+### 4. Modul Food Rescue Request Board - Reshandy Taftazani Aulya (2506547651)
+Saya menggunakan **Antigravity (AI Coding Agent)** sebagai alat bantu selama pengembangan modul Food Rescue Request Board pada aplikasi mobile SaveBite, terutama untuk membantu penulisan kode pada bagian yang rumit dan memerlukan ketelitian tinggi (seperti integrasi API, manajemen *state*, dan idempotensi), proses *debugging*, serta pembuatan *testing*. Selain itu, saya juga memanfaatkan AI sebagai *auto-tester* dengan menjalankannya langsung untuk menguji alur aplikasi secara otomatis, memverifikasi pengujian, hingga membantu penyiapan menjalankan aplikasi di emulator Android. Seluruh kode dan hasil pengujian yang dibantu AI tetap saya tinjau, validasi, dan sesuaikan kembali dengan kebutuhan proyek.
+
+- [Antigravity - Analisis Progres & Perencanaan Modul Request Board](lib/request_board/ai_history/request_board_planning_and_progress_analysis.md) ([raw JSON](lib/request_board/ai_history/request_board_planning_and_progress_analysis.json))
+- [Antigravity - Pengujian Live PWS, Perbaikan UI & Sinkronisasi Figma Request Board](lib/request_board/ai_history/request_board_testing_ui_and_figma_sync.md) ([raw JSON](lib/request_board/ai_history/request_board_testing_ui_and_figma_sync.json))
+- [Antigravity - Menjalankan & Troubleshooting Flutter di Android Emulator](lib/request_board/ai_history/flutter_android_emulator_setup.md) ([raw JSON](lib/request_board/ai_history/flutter_android_emulator_setup.json))
+
+### 5. Modul Jurnal Jejak Makanan - Georgius Satria Adibrata (2506589976)
+Saya menggunakan Claude AI untuk memahami apa yang harus dilakukan untuk membuat modul saya. Saya mengikuti instruksi Claude, dan saya memahami kode yang dikirim Claude lewat ChatGPT. 
+
+Saya menemukan masalah pada projek, dan saya menggunakan Claude untuk membantu menyelesaikannya (Cth: kelompok saya menggunnakan dua cara login yang berebda). Claude menemukan hal-hal yang perlu diperbaiki pada readme, seperti endpoint auth yang keliru, masih menyebut cookie dan pbp_django_auth padahal kita tidak pakai, dll. 
+
+ChatGPT disini digunakan purely untuk memahami kode flutter pada modul saya sendiri. 
+
+- [Claude AI - Pembuatan modul jurnal makanan](https://claude.ai/share/77ee0106-e4cf-4bb9-be1c-11f0d3854733)
+- [ChatGPT - Explain Dart Concepts](https://chatgpt.com/share/6b190f28-d02c-83ec-bc4d-4cc1d8f48f01)

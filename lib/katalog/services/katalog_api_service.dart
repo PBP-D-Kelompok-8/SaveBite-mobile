@@ -23,10 +23,12 @@ class KatalogApiException implements Exception {
 class KatalogApiService {
   final SaveBiteSessionClient sessionClient;
 
-  KatalogApiService({SaveBiteSessionClient? sessionClient})
-    : sessionClient = sessionClient ?? SaveBiteSessionClient();
+  const KatalogApiService({required this.sessionClient});
 
-  String get baseUrl => sessionClient.baseUrl;
+  Uri _uri(String path, [Map<String, String>? queryParameters]) {
+    return Uri.parse('${sessionClient.baseUrl}/api/v1/katalog/$path')
+        .replace(queryParameters: queryParameters);
+  }
 
   Future<http.Response> _send({
     required String method,
@@ -56,11 +58,8 @@ class KatalogApiService {
     }
   }
 
-  Future<void> _handleResponse(http.Response response) async {
+  void _handleResponse(http.Response response) {
     if (response.statusCode == 401) {
-      if (sessionClient.isAuthenticated) {
-        await sessionClient.clearSession();
-      }
       throw KatalogApiException(
         401,
         _extractErrorMessage(
@@ -79,7 +78,7 @@ class KatalogApiService {
   }
 
   String _decodeBody(http.Response response) {
-    return utf8.decode(response.bodyBytes);
+    return utf8.decode(response.bodyBytes, allowMalformed: true);
   }
 
   String _extractErrorMessage(http.Response response, {String? fallback}) {
@@ -101,8 +100,14 @@ class KatalogApiService {
         }
         for (final entry in decoded.entries) {
           final value = entry.value;
-          if (value is List && value.isNotEmpty) {
-            return value.first.toString();
+          if (value is List) {
+            for (final item in value) {
+              if (item == null) continue;
+              final text = item.toString().trim();
+              if (text.isNotEmpty) {
+                return text;
+              }
+            }
           }
           if (value is String && value.trim().isNotEmpty) {
             return value.trim();
@@ -129,10 +134,9 @@ class KatalogApiService {
       params['ingredients'] = ingredients.trim();
     }
 
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/recipes/')
-        .replace(queryParameters: params.isEmpty ? null : params);
+    final uri = _uri('recipes/', params.isEmpty ? null : params);
     final response = await _send(method: 'GET', uri: uri, includeAuth: false);
-    await _handleResponse(response);
+    _handleResponse(response);
 
     final decoded = jsonDecode(_decodeBody(response)) as List<dynamic>;
     final results = <RecipeSummary>[];
@@ -147,13 +151,13 @@ class KatalogApiService {
   /// Mengambil detail satu resep beserta status bookmark milik pengguna aktif.
   Future<RecipeDetail> getRecipeDetail(String mealId) async {
     final encodedId = Uri.encodeComponent(mealId.trim());
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/recipes/$encodedId/');
+    final uri = _uri('recipes/$encodedId/');
     final wasAuthenticated = sessionClient.isAuthenticated;
     var response = await _send(method: 'GET', uri: uri);
     if (wasAuthenticated && response.statusCode == 401) {
       response = await _send(method: 'GET', uri: uri, includeAuth: false);
     }
-    await _handleResponse(response);
+    _handleResponse(response);
 
     final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return RecipeDetail.fromJson(decoded);
@@ -161,9 +165,9 @@ class KatalogApiService {
 
   /// Mengambil daftar resep tersimpan milik pengguna yang sedang login.
   Future<List<SavedRecipe>> getBookmarks() async {
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/bookmarks/');
+    final uri = _uri('bookmarks/');
     final response = await _send(method: 'GET', uri: uri);
-    await _handleResponse(response);
+    _handleResponse(response);
 
     final decoded = jsonDecode(_decodeBody(response)) as List<dynamic>;
     final bookmarks = <SavedRecipe>[];
@@ -177,14 +181,14 @@ class KatalogApiService {
 
   /// Menyimpan resep ke daftar bookmark (mengembalikan data bookmark 200/201).
   Future<SavedRecipe> saveBookmark(String mealId) async {
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/bookmarks/');
+    final uri = _uri('bookmarks/');
     final response = await _send(
       method: 'POST',
       uri: uri,
       contentType: 'application/json',
       body: jsonEncode({'meal_id': mealId}),
     );
-    await _handleResponse(response);
+    _handleResponse(response);
 
     final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return SavedRecipe.fromJson(decoded);
@@ -195,14 +199,14 @@ class KatalogApiService {
     required int bookmarkId,
     required String note,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/bookmarks/$bookmarkId/');
+    final uri = _uri('bookmarks/$bookmarkId/');
     final response = await _send(
       method: 'PATCH',
       uri: uri,
       contentType: 'application/json',
       body: jsonEncode({'note': note}),
     );
-    await _handleResponse(response);
+    _handleResponse(response);
 
     final decoded = jsonDecode(_decodeBody(response)) as Map<String, dynamic>;
     return SavedRecipe.fromJson(decoded);
@@ -210,8 +214,8 @@ class KatalogApiService {
 
   /// Menghapus resep dari daftar bookmark (respons 204 tanpa body).
   Future<void> deleteBookmark(int bookmarkId) async {
-    final uri = Uri.parse('$baseUrl/api/v1/katalog/bookmarks/$bookmarkId/');
+    final uri = _uri('bookmarks/$bookmarkId/');
     final response = await _send(method: 'DELETE', uri: uri);
-    await _handleResponse(response);
+    _handleResponse(response);
   }
 }

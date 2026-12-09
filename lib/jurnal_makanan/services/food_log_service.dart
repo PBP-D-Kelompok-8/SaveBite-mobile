@@ -70,8 +70,16 @@ class FoodLogService {
 
   Map<String, dynamic> _decodeMap(http.Response r) {
     if (r.body.isEmpty) return const {};
-    final d = jsonDecode(r.body);
-    if (d is Map<String, dynamic>) return d;
+    dynamic d;
+    try {
+      d = jsonDecode(r.body);
+    } on FormatException {
+      throw FoodLogException(
+        'Server mengirim respons yang tidak dapat dibaca.',
+        statusCode: r.statusCode,
+      );
+    }
+    if (d is Map) return Map<String, dynamic>.from(d);
     throw FoodLogException(
       'Format respons server tidak sesuai.',
       statusCode: r.statusCode,
@@ -122,6 +130,11 @@ class FoodLogService {
           detail ?? 'Catatan tidak ditemukan.',
           statusCode: 404,
         );
+      case 429:
+        return FoodLogException(
+          detail ?? 'Terlalu banyak permintaan. Coba lagi sebentar.',
+          statusCode: 429,
+        );
       default:
         return FoodLogException(
           detail ?? 'Terjadi kesalahan server (${r.statusCode}).',
@@ -135,21 +148,35 @@ class FoodLogService {
     int page = 1,
     String? status,
     String? query,
+    DateTime? dateFrom,
+    DateTime? dateTo,
   }) async {
+    String formatDate(DateTime date) {
+      final month = date.month.toString().padLeft(2, '0');
+      final day = date.day.toString().padLeft(2, '0');
+      return '${date.year}-$month-$day';
+    }
+
     final params = <String, String>{
       'page': '$page',
       if (status != null && status.isNotEmpty) 'status': status,
       if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
+      if (dateFrom != null) 'date_from': formatDate(dateFrom),
+      if (dateTo != null) 'date_to': formatDate(dateTo),
     };
     final uri = Uri.parse(_api).replace(queryParameters: params);
     final res = await _send('GET', uri);
     if (res.statusCode != 200) throw _error(res);
 
     final json = _decodeMap(res);
-    final List results = json['results'] ?? [];
+    final rawResults = json['results'];
+    if (rawResults != null && rawResults is! List) {
+      throw const FoodLogException('Daftar catatan dari server tidak valid.');
+    }
+    final List results = rawResults as List? ?? const [];
     return FoodLogPage(
       logs: results
-          .map((e) => FoodLog.fromJson(e as Map<String, dynamic>))
+          .map((e) => FoodLog.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
       count: json['count'] ?? results.length,
       hasNext: json['next'] != null,
@@ -171,25 +198,29 @@ class FoodLogService {
     required String status,
     String notes = '',
   }) async {
-    final res = await _send('POST', Uri.parse(_api), body: {
-      'food_name': foodName,
-      'quantity': quantity,
-      'unit': unit,
-      'status': status,
-      'notes': notes,
-    });
+    final res = await _send(
+      'POST',
+      Uri.parse(_api),
+      body: {
+        'food_name': foodName,
+        'quantity': quantity,
+        'unit': unit,
+        'status': status,
+        'notes': notes,
+      },
+    );
     if (res.statusCode != 201 && res.statusCode != 200) throw _error(res);
     return FoodLog.fromJson(_decodeMap(res));
   }
 
-  /// UPDATE sebagian (PATCH /food-logs/<id>/).
+  /// UPDATE sebagian (`PATCH /food-logs/<id>/`).
   Future<FoodLog> updateLog(int id, Map<String, dynamic> data) async {
     final res = await _send('PATCH', Uri.parse('$_api$id/'), body: data);
     if (res.statusCode != 200) throw _error(res);
     return FoodLog.fromJson(_decodeMap(res));
   }
 
-  /// DELETE (DELETE /food-logs/<id>/).
+  /// DELETE (`DELETE /food-logs/<id>/`).
   Future<void> deleteLog(int id) async {
     final res = await _send('DELETE', Uri.parse('$_api$id/'));
     if (res.statusCode != 204 && res.statusCode != 200) throw _error(res);

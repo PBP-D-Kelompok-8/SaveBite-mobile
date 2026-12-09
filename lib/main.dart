@@ -12,7 +12,10 @@ import 'package:savebite_mobile/request_board/screens/request_board_page.dart';
 import 'package:savebite_mobile/request_board/services/request_board_service.dart';
 import 'package:savebite_mobile/resep_komunitas/screens/resep_komunitas_page.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:savebite_mobile/widgets/left_drawer.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
+import 'package:savebite_mobile/resep_komunitas/providers/community_recipe_provider.dart';
+import 'package:savebite_mobile/resep_komunitas/services/community_recipe_service.dart';
 
 void main() {
   runApp(const MyApp());
@@ -29,9 +32,8 @@ class MyApp extends StatelessWidget {
           create: (_) => SaveBiteSessionClient()..restoreSession(),
         ),
         ProxyProvider<SaveBiteSessionClient, RequestBoardService>(
-          update: (_, sessionClient, _) => RequestBoardService(
-            sessionClient: sessionClient,
-          ),
+          update: (_, sessionClient, _) =>
+              RequestBoardService(sessionClient: sessionClient),
         ),
         ChangeNotifierProxyProvider<RequestBoardService, RequestBoardProvider>(
           create: (context) => RequestBoardProvider(
@@ -39,6 +41,13 @@ class MyApp extends StatelessWidget {
           ),
           update: (_, service, previous) =>
               previous ?? RequestBoardProvider(service: service),
+        ),
+        ChangeNotifierProvider<CommunityRecipeProvider>(
+          create: (context) => CommunityRecipeProvider(
+            service: CommunityRecipeService(
+              sessionClient: context.read<SaveBiteSessionClient>(),
+            ),
+          ),
         ),
       ],
       child: MaterialApp(
@@ -86,9 +95,18 @@ class _MyHomePageState extends State<MyHomePage> {
 
     return Scaffold(
       backgroundColor: SaveBiteColors.paper,
+      appBar: AppBar(
+        title: SvgPicture.asset(
+          'assets/images/savebite_logo.svg',
+          width: 133.313,
+          height: 28.097,
+          fit: BoxFit.contain,
+          semanticsLabel: 'SaveBite Logo',
+        ),
+      ),
+      drawer: const LeftDrawer(),
       body: Column(
         children: [
-          const SaveBiteNavbar(activeRoute: 'home'),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -269,8 +287,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 24,
                 ),
                 title: '3. Catat',
-                description:
-                    'Lacak makanan yang berhasil kamu selamatkan.',
+                description: 'Lacak makanan yang berhasil kamu selamatkan.',
               ),
             ],
           ),
@@ -306,8 +323,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 28,
                 ),
                 title: 'Food Rescue Planner',
-                description:
-                    'Rencanakan penyelamatan makanan dengan target dan metode aksi.',
+                description: 'Rencanakan penyelamatan makanan dengan target dan metode aksi.',
                 onTap: () {
                   if (session.isAuthenticated) {
                     _openPage(const FoodRescuePlanPage());
@@ -324,8 +340,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 28,
                 ),
                 title: 'Katalog Resep',
-                description:
-                    'Temukan resep dari bahan yang hampir kadaluarsa.',
+                description: 'Temukan resep dari bahan yang hampir kadaluarsa.',
                 onTap: () => _openPage(const KatalogPage()),
               ),
               const SizedBox(height: 12),
@@ -348,8 +363,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 28,
                 ),
                 title: 'Food Rescue Request Board',
-                description:
-                    'Posting atau temukan permintaan bahan makanan dari komunitas.',
+                description: 'Posting atau temukan permintaan bahan makanan dari komunitas.',
                 onTap: () => _openPage(const RequestBoardPage()),
               ),
               const SizedBox(height: 12),
@@ -360,8 +374,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   height: 28,
                 ),
                 title: 'Jurnal Jejak Makanan',
-                description:
-                    'Catat makanan yang berhasil diselamatkan atau terbuang dan lihat progresmu.',
+                description: 'Catat makanan yang berhasil diselamatkan atau terbuang dan lihat progresmu.',
                 onTap: () => _openPage(const JurnalPage()),
               ),
             ],
@@ -542,11 +555,7 @@ class _FeatureCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: Center(child: icon),
-              ),
+              SizedBox(width: 32, height: 32, child: Center(child: icon)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

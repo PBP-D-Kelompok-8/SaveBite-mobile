@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/katalog/models/saved_recipe.dart';
 import 'package:savebite_mobile/katalog/screens/edit_note_page.dart';
@@ -9,92 +10,41 @@ import 'package:savebite_mobile/katalog/widgets/recipe_card.dart';
 
 /// Halaman daftar resep tersimpan (bookmark) beserta catatan pribadi pengguna.
 class SavedRecipesPage extends StatefulWidget {
-  final KatalogApiService? apiService;
-  final SaveBiteSessionClient? sessionClient;
-
-  const SavedRecipesPage({super.key, this.apiService, this.sessionClient});
+  const SavedRecipesPage({super.key});
 
   @override
   State<SavedRecipesPage> createState() => _SavedRecipesPageState();
 }
 
 class _SavedRecipesPageState extends State<SavedRecipesPage> {
-  SaveBiteSessionClient? _ownedSessionClient;
-  late final SaveBiteSessionClient _sessionClient;
   late final KatalogApiService _apiService;
 
   List<SavedRecipe> _bookmarks = [];
   bool _isLoading = false;
-  bool _wasAuthenticated = false;
-  bool _hasAttemptedLoad = false;
   String? _errorMessage;
   int? _deletingId;
 
   @override
   void initState() {
     super.initState();
-    _sessionClient = _resolveSessionClient();
-    _wasAuthenticated = _sessionClient.isAuthenticated;
-    _apiService =
-        widget.apiService ?? KatalogApiService(sessionClient: _sessionClient);
-    _sessionClient.addListener(_onSessionChanged);
-    if (_sessionClient.isAuthenticated) {
+    final session = context.read<SaveBiteSessionClient>();
+    _apiService = KatalogApiService(sessionClient: session);
+    if (session.isAuthenticated) {
       _loadBookmarks();
     }
   }
 
-  SaveBiteSessionClient _resolveSessionClient() {
-    if (widget.sessionClient != null) {
-      return widget.sessionClient!;
-    }
-    if (widget.apiService != null) {
-      return widget.apiService!.sessionClient;
-    }
-    final globalSession = findGlobalSessionClient(context);
-    if (globalSession != null) {
-      return globalSession;
-    }
-    _ownedSessionClient = SaveBiteSessionClient();
-    return _ownedSessionClient!;
-  }
-
-  @override
-  void dispose() {
-    _sessionClient.removeListener(_onSessionChanged);
-    _ownedSessionClient?.dispose();
-    super.dispose();
-  }
-
-  void _onSessionChanged() {
-    if (!mounted) return;
-    final isAuthenticated = _sessionClient.isAuthenticated;
-    if (_wasAuthenticated && !isAuthenticated) {
-      _wasAuthenticated = false;
-      _hasAttemptedLoad = false;
-      setState(() {
-        _bookmarks = [];
-        _errorMessage = null;
-        _deletingId = null;
-      });
-      return;
-    }
-    if (!_wasAuthenticated && isAuthenticated) {
-      _wasAuthenticated = true;
-      setState(() {});
-      if (!_isLoading) {
-        _loadBookmarks();
-      }
-      return;
-    }
-    setState(() {});
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _loadBookmarks() async {
-    if (!_sessionClient.isAuthenticated) {
+    if (_isLoading || !context.read<SaveBiteSessionClient>().isAuthenticated) {
       return;
     }
 
-    _hasAttemptedLoad = true;
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -110,7 +60,12 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = error.message;
+        if (error.isUnauthorized) {
+          _bookmarks = [];
+          _errorMessage = null;
+        } else {
+          _errorMessage = error.message;
+        }
         _isLoading = false;
       });
     } catch (_) {
@@ -123,25 +78,25 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
   }
 
   Future<void> _openLogin() async {
-    final loggedIn = await openGlobalLoginPage(context, _sessionClient);
-    if (loggedIn && mounted && !_hasAttemptedLoad) {
-      await _loadBookmarks();
-    }
+    setState(() {
+      _bookmarks = [];
+      _errorMessage = null;
+    });
+
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
+    await _loadBookmarks();
   }
 
   Future<void> _openDetail(SavedRecipe item) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RecipeDetailPage(
-          mealId: item.mealId,
-          initialName: item.name,
-          apiService: _apiService,
-          sessionClient: _sessionClient,
-        ),
+        builder: (_) =>
+            RecipeDetailPage(mealId: item.mealId, initialName: item.name),
       ),
     );
-    if (mounted && _sessionClient.isAuthenticated) {
+    if (mounted && context.read<SaveBiteSessionClient>().isAuthenticated) {
       await _loadBookmarks();
     }
   }
@@ -149,25 +104,28 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
   Future<void> _openEditNote(SavedRecipe item) async {
     final updated = await Navigator.push<SavedRecipe>(
       context,
-      MaterialPageRoute(
-        builder: (_) => EditNotePage(recipe: item, apiService: _apiService),
-      ),
+      MaterialPageRoute(builder: (_) => EditNotePage(recipe: item)),
     );
 
     if (updated != null && mounted) {
-      setState(() {
-        final index = _bookmarks.indexWhere((b) => b.id == updated.id);
-        if (index != -1) {
+      final index = _bookmarks.indexWhere((b) => b.id == updated.id);
+      if (index != -1) {
+        setState(() {
           _bookmarks[index] = updated;
-        }
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Catatan resep diperbarui.')),
-      );
+        });
+      } else {
+        await _loadBookmarks();
+      }
+      if (!mounted) return;
+      _showMessage('Catatan resep diperbarui.');
     }
   }
 
   Future<void> _deleteBookmark(SavedRecipe item) async {
+    if (_deletingId != null) {
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -186,7 +144,9 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted) {
+      return;
+    }
 
     setState(() {
       _deletingId = item.id;
@@ -199,39 +159,44 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
         _bookmarks.removeWhere((b) => b.id == item.id);
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resep dihapus dari daftar bookmark.')),
-      );
+      _showMessage('Resep dihapus dari daftar bookmark.');
     } on KatalogApiException catch (error) {
       if (!mounted) return;
       setState(() {
+        if (error.isUnauthorized) {
+          _bookmarks = [];
+          _errorMessage = null;
+        }
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.isUnauthorized
-                ? 'Sesi login berakhir. Silakan masuk kembali.'
-                : error.message,
-          ),
-        ),
+      _showMessage(
+        error.isUnauthorized
+            ? 'Sesi login berakhir. Silakan masuk kembali.'
+            : error.message,
       );
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _deletingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus resep. Coba lagi.')),
-      );
+      _showMessage('Gagal menghapus resep. Coba lagi.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isAuthenticated = context
+        .watch<SaveBiteSessionClient>()
+        .isAuthenticated;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Resep Tersimpan')),
-      body: !_sessionClient.isAuthenticated
+      appBar: AppBar(
+        title: const Text(
+          'Resep Tersimpan',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: !isAuthenticated
           ? _buildLoginPrompt(context)
           : RefreshIndicator(
               onRefresh: _loadBookmarks,
@@ -343,8 +308,11 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
           ),
         ),
         const SizedBox(height: 14),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               '${_bookmarks.length} resep tersimpan',
@@ -353,7 +321,11 @@ class _SavedRecipesPageState extends State<SavedRecipesPage> {
               ),
             ),
             OutlinedButton.icon(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              },
               icon: const Icon(Icons.search_rounded, size: 18),
               label: const Text('Cari resep lagi'),
             ),

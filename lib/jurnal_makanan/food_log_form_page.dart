@@ -49,8 +49,8 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
     _nameCtrl = TextEditingController(text: l?.foodName ?? '');
     _qtyCtrl = TextEditingController(text: l != null ? '${l.quantity}' : '');
     _notesCtrl = TextEditingController(text: l?.notes ?? '');
-    _unit = l?.unit ?? 'pcs';
-    _status = l?.status ?? 'terselamatkan';
+    _unit = _units.containsKey(l?.unit) ? l!.unit : 'pcs';
+    _status = _statuses.containsKey(l?.status) ? l!.status : 'terselamatkan';
   }
 
   @override
@@ -110,10 +110,7 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(_isEdit ? 'Edit Catatan' : 'Tambah Catatan'),
-      ),
+      appBar: AppBar(title: Text(_isEdit ? 'Edit Catatan' : 'Tambah Catatan')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -125,6 +122,8 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                 controller: _nameCtrl,
                 enabled: !_saving,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) =>
+                    setState(() => _fieldErrors.remove('food_name')),
                 decoration: InputDecoration(
                   labelText: 'Nama makanan',
                   border: const OutlineInputBorder(),
@@ -143,6 +142,8 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                       controller: _qtyCtrl,
                       enabled: !_saving,
                       keyboardType: TextInputType.number,
+                      onChanged: (_) =>
+                          setState(() => _fieldErrors.remove('quantity')),
                       decoration: InputDecoration(
                         labelText: 'Jumlah',
                         border: const OutlineInputBorder(),
@@ -167,8 +168,11 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                         for (final e in _units.entries)
                           DropdownMenuItem(value: e.key, child: Text(e.value)),
                       ],
-                      onChanged:
-                          _saving ? null : (v) => setState(() => _unit = v!),
+                      onChanged: _saving
+                          ? null
+                          : (v) {
+                              if (v != null) setState(() => _unit = v);
+                            },
                     ),
                   ),
                 ],
@@ -184,8 +188,11 @@ class _FoodLogFormPageState extends State<FoodLogFormPage> {
                   for (final e in _statuses.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
-                onChanged:
-                    _saving ? null : (v) => setState(() => _status = v!),
+                onChanged: _saving
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _status = v);
+                      },
               ),
               const SizedBox(height: 16),
               TextFormField(

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/screens/register_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:savebite_mobile/widgets/left_drawer.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 
 /// Halaman login global SaveBite menggunakan Token Authentication
@@ -81,9 +82,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _openRegister() async {
-    final registered = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const RegisterPage()),
-    );
+    final registered = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const RegisterPage()));
     if (registered == true && mounted) {
       Navigator.of(context).pop(true);
     }
@@ -93,9 +93,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SaveBiteColors.paper,
+      drawer: const LeftDrawer(),
+      appBar: AppBar(title: const SaveBiteLogo()),
       body: Column(
         children: [
-          const SaveBiteNavbar(activeRoute: 'login'),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -147,8 +148,9 @@ class _LoginPageState extends State<LoginPage> {
                                         padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
                                           color: SaveBiteColors.errorContainer,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           border: Border.all(
                                             color: SaveBiteColors.error,
                                             width: 1.5,
@@ -294,8 +296,9 @@ class _LoginPageState extends State<LoginPage> {
                                           key: const Key(
                                             'login_to_register_button',
                                           ),
-                                          borderRadius:
-                                              BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
                                           onTap: _isSubmitting
                                               ? null
                                               : _openRegister,

@@ -2,10 +2,10 @@ class FoodLog {
   final int id;
   final String foodName;
   final int quantity;
-  final String unit;           // "gr"
-  final String unitDisplay;    // "Gram"
-  final String status;         // "terbuang" / "terselamatkan"
-  final String statusDisplay;  // "Terbuang" / "Terselamatkan"
+  final String unit; // "gr"
+  final String unitDisplay; // "Gram"
+  final String status; // "terbuang" / "terselamatkan"
+  final String statusDisplay; // "Terbuang" / "Terselamatkan"
   final String notes;
   final DateTime completedAt;
   final bool fromRescuePlan;
@@ -23,18 +23,34 @@ class FoodLog {
     required this.fromRescuePlan,
   });
 
-  factory FoodLog.fromJson(Map<String, dynamic> json) => FoodLog(
-        id: json['id'],
-        foodName: json['food_name'] ?? '',
-        quantity: json['quantity'] ?? 0,
-        unit: json['unit'] ?? '',
-        unitDisplay: json['unit_display'] ?? '',
-        status: json['status'] ?? '',
-        statusDisplay: json['status_display'] ?? '',
-        notes: json['notes'] ?? '',
-        completedAt: DateTime.parse(json['completed_at']),
-        fromRescuePlan: json['from_rescue_plan'] ?? false,
-      );
+  factory FoodLog.fromJson(Map<String, dynamic> json) {
+    final rawCompletedAt = json['completed_at'];
+    final completedAt = rawCompletedAt is String
+        ? DateTime.tryParse(rawCompletedAt)
+        : null;
+    if (completedAt == null) {
+      throw const FormatException('Tanggal catatan makanan tidak valid.');
+    }
+
+    return FoodLog(
+      id: _asInt(json['id']),
+      foodName: json['food_name']?.toString() ?? '',
+      quantity: _asInt(json['quantity']),
+      unit: json['unit']?.toString() ?? '',
+      unitDisplay: json['unit_display']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      statusDisplay: json['status_display']?.toString() ?? '',
+      notes: json['notes']?.toString() ?? '',
+      completedAt: completedAt,
+      fromRescuePlan: json['from_rescue_plan'] == true,
+    );
+  }
+
+  static int _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 
   bool get isSaved => status == 'terselamatkan';
 }
@@ -55,10 +71,21 @@ class FoodLogSummary {
   });
 
   factory FoodLogSummary.fromJson(Map<String, dynamic> json) => FoodLogSummary(
-        savedCount: json['saved_count'] ?? 0,
-        wastedCount: json['wasted_count'] ?? 0,
-        totalCount: json['total_count'] ?? 0,
-        savedPercentage: json['saved_percentage'] ?? 0,
-        wastedPercentage: json['wasted_percentage'] ?? 0,
-      );
+    savedCount: _asInt(json['saved_count']),
+    wastedCount: _asInt(json['wasted_count']),
+    totalCount: _asInt(json['total_count']),
+    savedPercentage: _asNum(json['saved_percentage']),
+    wastedPercentage: _asNum(json['wasted_percentage']),
+  );
+
+  static int _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static num _asNum(dynamic value) {
+    if (value is num) return value;
+    return num.tryParse(value?.toString() ?? '') ?? 0;
+  }
 }
