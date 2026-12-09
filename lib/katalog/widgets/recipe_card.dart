@@ -51,7 +51,8 @@ class RecipeThumbnail extends StatelessWidget {
         width: double.infinity,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildPlaceholder(context),
+        errorBuilder: (context, error, stackTrace) =>
+            _buildPlaceholder(context),
       ),
     );
   }
