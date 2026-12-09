@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:savebite_mobile/auth/screens/register_page.dart';
 import 'package:savebite_mobile/auth/session_client.dart';
 import 'package:savebite_mobile/theme/savebite_theme.dart';
+import 'package:savebite_mobile/widgets/left_drawer.dart';
 import 'package:savebite_mobile/widgets/savebite_chrome.dart';
 
 /// Halaman login global SaveBite menggunakan Token Authentication
@@ -92,9 +93,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SaveBiteColors.paper,
+      drawer: const LeftDrawer(),
+      appBar: AppBar(title: const SaveBiteLogo()),
       body: Column(
         children: [
-          const SaveBiteNavbar(activeRoute: 'login'),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
