@@ -156,3 +156,13 @@ Saya menggunakan **Antigravity (AI Coding Agent)** sebagai alat bantu selama pen
 - [Antigravity - Analisis Progres & Perencanaan Modul Request Board](lib/request_board/ai_history/request_board_planning_and_progress_analysis.md) ([raw JSON](lib/request_board/ai_history/request_board_planning_and_progress_analysis.json))
 - [Antigravity - Pengujian Live PWS, Perbaikan UI & Sinkronisasi Figma Request Board](lib/request_board/ai_history/request_board_testing_ui_and_figma_sync.md) ([raw JSON](lib/request_board/ai_history/request_board_testing_ui_and_figma_sync.json))
 - [Antigravity - Menjalankan & Troubleshooting Flutter di Android Emulator](lib/request_board/ai_history/flutter_android_emulator_setup.md) ([raw JSON](lib/request_board/ai_history/flutter_android_emulator_setup.json))
+
+### 5. Modul Jurnal Jejak Makanan - Georgius Satria Adibrata (2506589976)
+Saya menggunakan Claude AI untuk memahami apa yang harus dilakukan untuk membuat modul saya. Saya mengikuti instruksi Claude, dan saya memahami kode yang dikirim Claude lewat ChatGPT. 
+
+Saya menemukan masalah pada projek, dan saya menggunakan Claude untuk membantu menyelesaikannya (Cth: kelompok saya menggunnakan dua cara login yang berebda). Claude menemukan hal-hal yang perlu diperbaiki pada readme, seperti endpoint auth yang keliru, masih menyebut cookie dan pbp_django_auth padahal kita tidak pakai, dll. 
+
+ChatGPT disini digunakan purely untuk memahami kode flutter pada modul saya sendiri. 
+
+- [Claude AI - Pembuatan modul jurnal makanan](https://claude.ai/share/77ee0106-e4cf-4bb9-be1c-11f0d3854733)
+- [ChatGPT - Explain Dart Concepts](https://chatgpt.com/share/6b190f28-d02c-83ec-bc4d-4cc1d8f48f01)
