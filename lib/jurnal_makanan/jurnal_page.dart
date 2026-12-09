@@ -59,11 +59,18 @@ class _JurnalPageState extends State<JurnalPage> {
     }
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _error = null;
     });
     try {
       final results = await Future.wait([
-        _service.fetchLogs(page: 1, status: _status, query: _query),
+        _service.fetchLogs(
+          page: 1,
+          status: _status,
+          query: _query,
+          dateFrom: _dateFrom,
+          dateTo: _dateTo,
+        ),
         _service.fetchSummary(),
       ]);
       if (request != _loadRequest) return;
@@ -97,14 +104,18 @@ class _JurnalPageState extends State<JurnalPage> {
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || !_hasNext) return;
+    if (_loading || _loadingMore || !_hasNext) return;
+    final request = _loadRequest;
     setState(() => _loadingMore = true);
     try {
       final page = await _service.fetchLogs(
         page: _page + 1,
         status: _status,
         query: _query,
+        dateFrom: _dateFrom,
+        dateTo: _dateTo,
       );
+      if (request != _loadRequest) return;
       if (!mounted) return;
       setState(() {
         _logs.addAll(page.logs);
@@ -113,11 +124,13 @@ class _JurnalPageState extends State<JurnalPage> {
         _loadingMore = false;
       });
     } on FoodLogException catch (e) {
+      if (request != _loadRequest) return;
       if (!mounted) return;
       setState(() => _loadingMore = false);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
+      if (request != _loadRequest) return;
       if (!mounted) return;
       setState(() => _loadingMore = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -166,6 +179,7 @@ class _JurnalPageState extends State<JurnalPage> {
         }
       }
     });
+    await _load();
   }
 
   List<FoodLog> get _filteredLogs => _logs.where((log) {
@@ -416,10 +430,13 @@ class _JurnalPageState extends State<JurnalPage> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => setState(() {
-                _dateFrom = null;
-                _dateTo = null;
-              }),
+              onPressed: () {
+                setState(() {
+                  _dateFrom = null;
+                  _dateTo = null;
+                });
+                _load();
+              },
               icon: const Icon(Icons.close, size: 16),
               label: const Text('Hapus rentang tanggal'),
             ),

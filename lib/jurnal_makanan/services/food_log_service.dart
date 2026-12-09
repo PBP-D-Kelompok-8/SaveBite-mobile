@@ -148,11 +148,21 @@ class FoodLogService {
     int page = 1,
     String? status,
     String? query,
+    DateTime? dateFrom,
+    DateTime? dateTo,
   }) async {
+    String formatDate(DateTime date) {
+      final month = date.month.toString().padLeft(2, '0');
+      final day = date.day.toString().padLeft(2, '0');
+      return '${date.year}-$month-$day';
+    }
+
     final params = <String, String>{
       'page': '$page',
       if (status != null && status.isNotEmpty) 'status': status,
       if (query != null && query.trim().isNotEmpty) 'query': query.trim(),
+      if (dateFrom != null) 'date_from': formatDate(dateFrom),
+      if (dateTo != null) 'date_to': formatDate(dateTo),
     };
     final uri = Uri.parse(_api).replace(queryParameters: params);
     final res = await _send('GET', uri);
