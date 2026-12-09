@@ -1,3 +1,4 @@
+[![CI](https://github.com/PBP-D-Kelompok-8/SaveBite-mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/PBP-D-Kelompok-8/SaveBite-mobile/actions/workflows/main.yaml)
 # 🍲 SaveBite: Food Waste Management
 
 Aplikasi mobile (Flutter) penanggulangan pemborosan makanan (*food waste*) yang terintegrasi dengan situs web Django SaveBite di PWS melalui web service Django REST Framework. Dibuat untuk mata kuliah Pemrograman Berbasis Platform (PBP), Kelas D, Kelompok 8, sebagai Proyek Akhir Semester.
