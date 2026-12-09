@@ -124,8 +124,8 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 | 1. Katalog Resep | GET | `/api/v1/katalog/recipes/<meal_id>/` | Detail resep (bahan, cara memasak, tag) serta status *bookmark* pengguna aktif |
 | 1. Katalog Resep | GET / POST | `/api/v1/katalog/bookmarks/` | Daftar *bookmark* milik pengguna aktif dan tambah *bookmark* (`{"meal_id": ...}`) |
 | 1. Katalog Resep | GET / PATCH / DELETE | `/api/v1/katalog/bookmarks/<bookmark_id>/` | Detail, ubah catatan pribadi (`{"note": ...}`), dan hapus *bookmark* (`204`) |
-| 2. Food Rescue Planner | GET / POST | `/api/rescue-plans/` | Daftar dan tambah *rescue plan* |
-| 2. Food Rescue Planner | PUT / DELETE | `/api/rescue-plans/<id>/` | Ubah dan hapus *rescue plan* |
+| 2. Food Rescue Planner | GET / POST | `/api/v1/rescue-plans/` | Daftar dan tambah *rescue plan* |
+| 2. Food Rescue Planner | GET / PATCH / DELETE | `/api/v1/rescue-plans/<id>/` | Detail, ubah, dan hapus *rescue plan* |
 | 3. Resep Komunitas | GET / POST | `/api/v1/recipes/` | Daftar resep dan tambah resep (wajib login) |
 | 3. Resep Komunitas | GET / PUT / PATCH / DELETE | `/api/v1/recipes/<id>/` | Detail (publik), ubah dan hapus resep (khusus penulis) |
 | 4. Request Board | GET / POST | `/api/v1/requests/` | Daftar (filter `q`, `status`, `mine`, `sort`, pagination 20) dan tambah permintaan (dengan header `Idempotency-Key`) |
