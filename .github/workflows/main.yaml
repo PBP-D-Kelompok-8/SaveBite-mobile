@@ -22,6 +22,8 @@ jobs:
   build_apk:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -36,3 +38,14 @@ jobs:
         with:
           name: app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK to GitHub Releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: SaveBite Mobile APK (Latest)
+          body: |
+            Rilis APK terbaru dari branch `main` (`${{ github.sha }}`).
+            Unduh langsung `app-release.apk` pada bagian **Assets** di bawah.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true
