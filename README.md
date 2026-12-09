@@ -121,8 +121,8 @@ Base URL: `https://reshandy-taftazani-savebite.pws.cs.ui.ac.id`
 | Autentikasi | GET | `/api/v1/auth/me/` | Profil pengguna aktif, validasi token | 
 | 1. Katalog Resep | GET / POST | `/api/bookmarks/` | Daftar dan tambah *bookmark* |
 | 1. Katalog Resep | PUT / DELETE | `/api/bookmarks/<id>/` | Ubah catatan dan hapus *bookmark* |
-| 2. Food Rescue Planner | GET / POST | `/api/rescue-plans/` | Daftar dan tambah *rescue plan* |
-| 2. Food Rescue Planner | PUT / DELETE | `/api/rescue-plans/<id>/` | Ubah dan hapus *rescue plan* |
+| 2. Food Rescue Planner | GET / POST | `/api/v1/rescue-plans/` | Daftar dan tambah *rescue plan* |
+| 2. Food Rescue Planner | GET / PATCH / DELETE | `/api/v1/rescue-plans/<id>/` | Detail, ubah, dan hapus *rescue plan* |
 | 3. Resep Komunitas | GET / POST | `/api/community-recipes/` | Daftar dan tambah resep komunitas |
 | 3. Resep Komunitas | PUT / DELETE | `/api/community-recipes/<id>/` | Ubah dan hapus resep |
 | 4. Request Board | GET / POST | `/api/v1/requests/` | Daftar (filter `q`, `status`, `mine`, `sort`, pagination 20) dan tambah permintaan (dengan header `Idempotency-Key`) |
